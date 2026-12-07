@@ -94,7 +94,7 @@ export default function Today() {
 }
 
 function DemoPanel({ onDone }) {
-  const [reply, setReply] = useState("我吃了，但是头有点晕。");
+  const [reply, setReply] = useState("Saya dah makan ubat, tapi kepala rasa pening sikit.");
   const [status, setStatus] = useState("");
   const run = (label, fn) => async () => {
     setStatus(`${label}…`);

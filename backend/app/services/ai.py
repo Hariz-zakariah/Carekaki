@@ -237,7 +237,7 @@ def plain_language(text: str) -> str:
 
 def transcribe_and_translate(audio: bytes, mime: str) -> Transcript:
     if _provider() == "mock":
-        return Transcript(original="我吃了，但是头有点晕。", english="I took it, but I feel a bit dizzy.", language="zh")
+        return Transcript(original="Saya dah makan ubat, tapi kepala rasa pening sikit.", english="I have taken my medicine, but my head feels a bit dizzy.", language="ms")
     raw = _cached("transcribe", [audio], lambda: _call("transcribe", lambda: _gemini([_blob(audio, mime), TRANSCRIBE_PROMPT], True)))
     try:
         return Transcript.model_validate_json(_strip_fences(raw))
@@ -247,6 +247,11 @@ def transcribe_and_translate(audio: bytes, mime: str) -> Transcript:
 
 # ---------------------------------------------------------------- mock provider
 _MOCK_TRANSLATIONS = {
+    ("Saya dah makan ubat, tapi kepala rasa pening sikit.", "en"): "I have taken my medicine, but my head feels a bit dizzy.",
+    ("Saya dah makan ubat.", "en"): "I have taken my medicine.",
+    ("Belum makan lagi.", "en"): "I have not taken it yet.",
+    ("Ma, I will come home at 7pm. Rest first, OK?", "ms"): "Mak, saya balik pukul 7 malam. Rehat dulu, ya?",
+    ("I will come home at 7pm.", "ms"): "Saya balik pukul 7 malam.",
     ("我吃了。", "en"): "I have taken it.",
     ("我吃了", "en"): "I have taken it.",
     ("我吃了，但是头有点晕。", "en"): "I took it, but I feel a bit dizzy.",

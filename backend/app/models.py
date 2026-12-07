@@ -18,8 +18,8 @@ class Senior(SQLModel, table=True):
     family_id: int = Field(foreign_key="family.id")
     name: str
     display_name: str = "Grandma"          # how the caregiver refers to her
-    address_as: str = "阿嬷"                # how the bot greets her, in her language
-    preferred_language: str = "zh"         # zh | ms | ta | en
+    address_as: str = "Nenek"              # how the bot greets her, in her language
+    preferred_language: str = "ms"         # zh | ms | ta | en
     telegram_chat_id: Optional[int] = None
     # Profile fields used only by the fixed scheme rules
     age: int = 0
@@ -115,7 +115,7 @@ class Message(SQLModel, table=True):
     direction: str                         # from_senior | to_senior
     original_text: str
     translated_text: str = ""
-    language: str = "zh"
+    language: str = "ms"
     audio_path: Optional[str] = None
     category: Optional[str] = None
     created_at: NaiveDatetime = Field(default_factory=now)

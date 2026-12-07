@@ -9,13 +9,13 @@
 
 | Time | Screen | Say | If it fails |
 |---|---|---|---|
-| 0:00 | Slide | "Daniel works full time. His mum, 81, speaks Mandarin and takes 4 medicines. Last week her doctor changed them." | |
+| 0:00 | Slide | "Daniel works full time. His mum, 81, speaks Malay and takes 4 medicines. Last week her doctor changed them." | |
 | 0:20 | Web → Records → upload `followup-memo.png` | "Daniel snaps the doctor's memo. Carekaki copies out every medicine, and flags what changed." Point at **CHANGED** Metformin and **STOPPED** Aspirin, and the source text under each. | `DEMO_CACHE=on` replays the saved answer. Or `AI_PROVIDER=mock`. |
 | 0:50 | Confirm | "Nothing happens until Daniel checks it. AI never sets a dose." | |
-| 1:00 | Today → **Send reminder now** | "8am. Grandma's phone." Play the Mandarin voice note. | Use the pre-recorded MP3. |
-| 1:20 | Grandma's phone: voice reply | "我吃了，但是头有点晕。" | Today → **Simulate reply** with the same text. |
+| 1:00 | Today → **Send reminder now** | "8am. Grandma's phone." Play the Malay voice note. | Use the pre-recorded MP3. |
+| 1:20 | Grandma's phone: voice reply | "Saya dah makan ubat, tapi kepala rasa pening sikit." | Today → **Simulate reply** with the same text. |
 | 1:35 | Daniel's Today page | "Daniel sees it in English, instantly: she took it, but she's dizzy." | |
-| 1:50 | Chat: type "I will come home at 7pm." | "He types English. She hears Mandarin." Play it. | |
+| 1:50 | Chat: type "I will come home at 7pm." | "He types English. She hears Malay." Play it. | |
 | 2:10 | Calendar | "Tuesday's review clashes with his work. One tap: a Homage escort." (Say it is a mock.) | |
 | 2:30 | Schemes | "And the Home Caregiving Grant she may qualify for, in plain steps." | |
 | 2:45 | Slide | Impact: survey numbers, hours saved, "Your caregiving kaki, for life." | |

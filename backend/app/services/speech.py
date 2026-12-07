@@ -44,7 +44,8 @@ def _whisper_transcribe(audio: bytes) -> Transcript:
         path = f.name
     segments, info = _whisper_model().transcribe(path)
     original = "".join(s.text for s in segments).strip()
-    lang = info.language if info.language in ("zh", "ms", "ta", "en") else "zh"
+    lang = {"id": "ms"}.get(info.language, info.language)  # Whisper often hears Malay as Indonesian
+    lang = lang if lang in ("zh", "ms", "ta", "en") else "ms"
     english = original if lang == "en" else ai.translate(original, "en")
     Path(path).unlink(missing_ok=True)
     return Transcript(original=original, english=english, language=lang)

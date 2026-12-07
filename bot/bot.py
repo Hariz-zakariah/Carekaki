@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("carekaki.bot")
 
-SORRY = "Sorry, something went wrong. 对不起，出了点问题。"
+SORRY = "Sorry, something went wrong. Maaf, ada masalah."
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -31,7 +31,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(info["welcome"])
     except httpx.HTTPError as err:
         log.error("register failed: %s", err)
-        await update.message.reply_text("Backend is not running yet. 后台还没启动。")
+        await update.message.reply_text("Backend is not running yet. Sistem belum sedia.")
 
 
 async def on_voice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -66,7 +66,7 @@ async def on_photo_or_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         await api.upload_document(update.effective_chat.id, data, name, mime)
     except httpx.HTTPStatusError as err:
         log.error("upload failed: %s", err.response.text)
-        await msg.reply_text("Please send a photo or a PDF. 请发照片或PDF。")
+        await msg.reply_text("Please send a photo or a PDF. Sila hantar gambar atau PDF.")
     except httpx.HTTPError as err:
         log.error("upload failed: %s", err)
         await msg.reply_text(SORRY)

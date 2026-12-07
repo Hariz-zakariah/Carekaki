@@ -23,7 +23,9 @@ def send_reminder_now(session: Session = Depends(get_session)):
     start = now().replace(hour=0, minute=0, second=0)
     event = session.exec(
         select(ReminderEvent).where(ReminderEvent.family_id == family.id, ReminderEvent.status == "scheduled",
-                                    ReminderEvent.scheduled_at >= start)
+                                    ReminderEvent.scheduled_at >= start,
+                                    # Today only: late in the evening, tomorrow's 08:00 must not be sent now.
+                                    ReminderEvent.scheduled_at < start + timedelta(days=1))
         .order_by(ReminderEvent.scheduled_at)
     ).first()
     if not event:

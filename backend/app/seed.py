@@ -1,4 +1,4 @@
-"""Synthetic demo family: Daniel (caregiver, English) and Grandma (Mandarin). Not real people."""
+"""Synthetic demo family: Daniel (caregiver, English) and Grandma (Malay). Not real people."""
 import os
 from datetime import timedelta
 
@@ -12,15 +12,15 @@ from .services.scheduler import generate_reminders
 def seed_if_empty(session: Session) -> None:
     if session.exec(select(Family)).first():
         return
-    family = Family(name="Tan family (synthetic)")
+    family = Family(name="Aminah family (synthetic)")
     session.add(family)
     session.commit()
     session.refresh(family)
 
     chat_id = os.getenv("DEMO_SENIOR_CHAT_ID")
     session.add(Senior(
-        family_id=family.id, name="Tan Ah Mui", display_name="Grandma", address_as="阿嬷",
-        preferred_language="zh", telegram_chat_id=int(chat_id) if chat_id else None,
+        family_id=family.id, name="Siti Aminah", display_name="Grandma", address_as="Nenek",
+        preferred_language="ms", telegram_chat_id=int(chat_id) if chat_id else None,
         age=81, citizenship="SC", adl_help_count=3, household_income_per_person=1200,
         lives_with_caregiver=True,
     ))

@@ -21,7 +21,7 @@ Built for **Hackrift** at the Singapore Institute of Technology (SIT).
 Every number, with its source and year, is in [docs/data-sources.md](docs/data-sources.md).
 
 **Who it hurts:** "Daniel", 38, works full time and reads English. His mother, "Grandma", 81,
-speaks Mandarin, takes 4 medicines, and just had her prescription changed. Daniel cannot be
+speaks Malay, takes 4 medicines, and just had her prescription changed. Daniel cannot be
 there every hour. Carekaki can: in Grandma's language, by voice.
 
 ## Features
@@ -144,9 +144,9 @@ Full version with fallbacks: [docs/demo-script.md](docs/demo-script.md).
 
 1. **Today page** with `?demo=1` (or Family → Demo mode on).
 2. **Records → upload `sample-data/followup-memo.png`.** Show Metformin CHANGED and Aspirin STOPPED, each with its source text. Confirm.
-3. **Send reminder now.** Grandma's phone plays a Mandarin voice note.
-4. **Grandma replies by voice:** "我吃了，但是头有点晕" ("I took it, but I feel a bit dizzy").
-5. **Daniel's Today page** shows the alert in English. He replies "I will come home at 7pm." Grandma hears it in Mandarin.
+3. **Send reminder now.** Grandma's phone plays a Malay voice note.
+4. **Grandma replies by voice:** "Saya dah makan ubat, tapi kepala rasa pening sikit." ("I have taken my medicine, but my head feels a bit dizzy.").
+5. **Daniel's Today page** shows the alert in English. He replies "I will come home at 7pm." Grandma hears it in Malay.
 6. **Calendar:** the Tuesday 10am review clashes with work, so tap **Book a Homage escort** (mocked).
 7. **Schemes:** "may qualify" for the Home Caregiving Grant, with plain next steps.
 

@@ -11,7 +11,7 @@ medicines and appointments, across a language gap, without having to be there ev
 ## Who it affects
 - **The caregiver** ("Daniel", 38): works full time, reads English, juggles his own job with his
   mother's care. 6 in 10 working caregivers give 20+ hours of care a week (MOM, 2025).
-- **The senior** ("Grandma", 81): speaks Mandarin, takes several medicines, finds apps hard,
+- **The senior** ("Grandma", 81): speaks Malay, takes several medicines, finds apps hard,
   and may not know when her prescription changes (24.7% did not, Idris et al. 2024).
 
 ## Why it matters now

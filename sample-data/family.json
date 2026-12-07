@@ -1,9 +1,9 @@
 {
   "_note": "SYNTHETIC demo family. Not real people. backend/app/seed.py creates this in the database.",
-  "family": "Tan family (synthetic)",
+  "family": "Aminah family (synthetic)",
   "caregiver": {"name": "Daniel", "age": 38, "language": "English", "work": "Mon-Fri 09:00-18:00"},
   "senior": {
-    "name": "Tan Ah Mui", "called": "Grandma / 阿嬷", "age": 81, "language": "Mandarin",
+    "name": "Siti Aminah", "called": "Grandma / Nenek", "age": 81, "language": "Malay",
     "citizenship": "SC", "needs_help_with_daily_activities": 3, "household_income_per_person_sgd": 1200
   },
   "current_medicines": [

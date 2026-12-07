@@ -31,15 +31,15 @@ sequenceDiagram
     D->>API: POST /documents/{id}/confirm (checked)
     API->>API: update medicines, create reminders
     Note over API: Scheduler, every minute
-    API->>B: outbox: Mandarin voice reminder
+    API->>B: outbox: Malay voice reminder
     B->>G: voice note
     G->>B: voice reply
     B->>API: POST /messages/from-senior (audio)
     API->>AI: transcribe + translate, then classify
     API-->>D: alert in English (SYMPTOM)
     D->>API: POST /messages/to-senior (English)
-    API->>AI: translate to Mandarin
-    API->>B: outbox: Mandarin voice note
+    API->>AI: translate to Malay
+    API->>B: outbox: Malay voice note
     B->>G: voice note
 ```
 
@@ -123,7 +123,7 @@ Interactive docs: http://localhost:8000/docs (always up to date).
 
 ```json
 {
-  "message": {"original_text": "我吃了，但是头有点晕。", "translated_text": "I took it, but I feel a bit dizzy.",
+  "message": {"original_text": "Saya dah makan ubat, tapi kepala rasa pening sikit.", "translated_text": "I have taken my medicine, but my head feels a bit dizzy.",
               "category": "SYMPTOM"},
   "classification": {"category": "SYMPTOM", "emergency": false},
   "reminder_id": 12

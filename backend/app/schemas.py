@@ -72,7 +72,7 @@ class ReplyClassification(BaseModel):
 class Transcript(BaseModel):
     original: str
     english: str
-    language: str = "zh"
+    language: str = "ms"
 
 
 # ---------- Other request bodies ----------

@@ -68,21 +68,21 @@ def test_reject_wrong_file_type(client):
 
 def test_demo_loop_symptom_alerts_caregiver(client):
     assert client.post("/demo/send-reminder-now").json()["status"] == "sent"
-    r = client.post("/demo/simulate-reply", json={"text": "我吃了，但是头有点晕。"})
+    r = client.post("/demo/simulate-reply", json={"text": "Saya dah makan ubat, tapi kepala rasa pening sikit."})
     assert r.json()["classification"]["category"] == "SYMPTOM"
     alerts = client.get("/today").json()["alerts"]
     assert any(a["kind"] == "symptom" for a in alerts)
 
 
 def test_emergency_words_always_flagged(client):
-    r = client.post("/demo/simulate-reply", json={"text": "我胸口痛"})
+    r = client.post("/demo/simulate-reply", json={"text": "Saya sakit dada"})
     assert r.json()["classification"]["emergency"] is True
     assert any(a["emergency"] for a in client.get("/today").json()["alerts"])
 
 
 def test_taken_updates_reminder(client):
     client.post("/demo/send-reminder-now")
-    r = client.post("/demo/simulate-reply", json={"text": "我吃了"})
+    r = client.post("/demo/simulate-reply", json={"text": "Saya dah makan ubat."})
     assert r.json()["classification"]["category"] == "TAKEN"
     statuses = [e["status"] for e in client.get("/reminders/today").json()]
     assert "taken" in statuses
@@ -90,7 +90,7 @@ def test_taken_updates_reminder(client):
 
 def test_caregiver_message_is_translated(client):
     r = client.post("/messages/to-senior", json={"text": "I will come home at 7pm."})
-    assert r.json()["original_text"] == "我晚上七点回家。"
+    assert r.json()["original_text"] == "Saya balik pukul 7 malam."
 
 
 def test_clash_and_homage_mock(client):
