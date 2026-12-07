@@ -1,0 +1,38 @@
+import { Link } from "react-router-dom";
+import { Icon } from "./icons.jsx";
+import { HOME_SERVICES, SERVICES } from "./services.js";
+import { useAssistant } from "./assistant.jsx";
+
+export default function ServiceGrid({ all = false }) {
+  const assistant = useAssistant();
+  const tile = (s) => (
+    <>
+      <span className="flex h-13 w-13 items-center justify-center rounded-2xl bg-white text-brand shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
+        <Icon name={s.icon} />
+      </span>
+      <span className="text-center text-xs font-semibold">{s.label}</span>
+    </>
+  );
+  return (
+    <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+      {(all ? SERVICES : HOME_SERVICES).map((s) =>
+        s.ask ? (
+          <button
+            key={s.label}
+            onClick={() => {
+              assistant.setOpen(true);
+              assistant.handle(s.ask);
+            }}
+            className="flex flex-col items-center gap-1.5"
+          >
+            {tile(s)}
+          </button>
+        ) : (
+          <Link key={s.label} to={s.to} className="flex flex-col items-center gap-1.5">
+            {tile(s)}
+          </Link>
+        )
+      )}
+    </div>
+  );
+}

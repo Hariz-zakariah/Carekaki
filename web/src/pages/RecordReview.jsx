@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl } from "../api.js";
 import { Button, Card, Chip, ErrorNote } from "../components/ui.jsx";
+import { useAssistant } from "../components/assistant.jsx";
 
 const ROW_STYLE = {
   NEW: "border-emerald-400 bg-emerald-50",
@@ -16,6 +17,7 @@ export default function RecordReview() {
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const assistant = useAssistant();
 
   useEffect(() => {
     api(`/documents/${id}`)
@@ -38,14 +40,15 @@ export default function RecordReview() {
   const confirm = async () => {
     setError("");
     try {
-      setResult(
-        await api(`/documents/${id}/confirm`, {
-          method: "POST",
-          body: { medicines: draft.medicines, key_points: draft.key_points, next_appointment: draft.next_appointment },
-        })
-      );
+      const res = await api(`/documents/${id}/confirm`, {
+        method: "POST",
+        body: { medicines: draft.medicines, key_points: draft.key_points, next_appointment: draft.next_appointment },
+      });
+      setResult(res);
+      if (assistant.guide) assistant.finish(`Approved. ${res.reminders_created} reminders are set for the next 7 days.`);
     } catch (e) {
       setError(e.message);
+      if (assistant.guide) assistant.finish(`I couldn't approve it: ${e.message} Please check the times on this page.`);
     }
   };
 
@@ -145,7 +148,7 @@ export default function RecordReview() {
         </Card>
       ) : (
         !locked && (
-          <Button className="w-full py-3 text-base" onClick={confirm}>
+          <Button data-ai="confirm-doc" className="w-full py-3 text-base" onClick={confirm}>
             I have checked this. Confirm and start reminders
           </Button>
         )

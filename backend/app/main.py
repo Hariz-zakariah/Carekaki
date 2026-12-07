@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from .config import get_settings
 from .db import get_engine, init_db
-from .routers import bot, calendar, demo, documents, medications, messages, reminders, schemes, today
+from .routers import assistant, bot, calendar, hospital, demo, documents, medications, messages, reminders, schemes, today
 from .seed import seed_if_empty
 from .services import scheduler
 
@@ -31,7 +31,7 @@ app = FastAPI(title="Carekaki API", version="0.1.0", lifespan=lifespan)
 # Open CORS for the hackathon (phone on the same Wi-Fi). Lock this down before any real launch.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-for module in (today, reminders, calendar, documents, medications, messages, schemes, demo, bot):
+for module in (today, reminders, calendar, assistant, hospital, documents, medications, messages, schemes, demo, bot):
     app.include_router(module.router)
 
 

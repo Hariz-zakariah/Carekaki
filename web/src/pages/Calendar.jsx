@@ -1,12 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, fmtDay, fmtTime } from "../api.js";
-import { Button, Card, Chip, ErrorNote, useApi } from "../components/ui.jsx";
+import { Button, Card, Chip, ErrorNote, PageHeader, useApi } from "../components/ui.jsx";
+import { useAssistant } from "../components/assistant.jsx";
 
 export default function CalendarPage() {
   const { data, error, reload } = useApi("/calendar?days=14");
   const clashes = useApi("/calendar/clashes");
   const [booking, setBooking] = useState(null);
   const [form, setForm] = useState({ title: "", starts_at: "", location: "" });
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const assistant = useAssistant();
+  const fromAI = params.get("ai") === "1";
+
+  // The assistant opens this page with ?ai=1&title=…&when=…&where=… and we fill the form.
+  useEffect(() => {
+    if (!fromAI) return;
+    const t = setTimeout(
+      () => setForm({ title: params.get("title") || "", starts_at: params.get("when") || "", location: params.get("where") || "" }),
+      900
+    );
+    return () => clearTimeout(t);
+  }, [fromAI, params]);
 
   const book = async (id) => {
     setBooking(await api("/homage/book", { method: "POST", body: { appointment_id: id } }));
@@ -19,6 +35,10 @@ export default function CalendarPage() {
     setForm({ title: "", starts_at: "", location: "" });
     reload();
     clashes.reload();
+    if (fromAI) {
+      assistant.finish(`Done! ${form.title} at ${form.location} is booked.`);
+      navigate("/calendar", { replace: true });
+    }
   };
 
   const byDay = {};
@@ -29,7 +49,7 @@ export default function CalendarPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Family calendar</h1>
+      <PageHeader title="Calendar" back={null} />
       <ErrorNote error={error} />
 
       {(clashes.data || []).map((c) => (
@@ -66,7 +86,8 @@ export default function CalendarPage() {
         </Card>
       ))}
 
-      <Card title="Add appointment">
+      <div data-ai="add-appointment">
+      <Card title="Add appointment" className="scroll-mt-24">
         <form onSubmit={add} className="space-y-2">
           <input required placeholder="What (e.g. Eye check)" className="w-full rounded-xl border p-2"
             value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -74,9 +95,10 @@ export default function CalendarPage() {
             value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
           <input placeholder="Where" className="w-full rounded-xl border p-2"
             value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
-          <Button type="submit">Add</Button>
+          <Button type="submit" data-ai="add-button">Add</Button>
         </form>
       </Card>
+      </div>
     </>
   );
 }

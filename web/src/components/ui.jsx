@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api.js";
+import { Icon } from "./icons.jsx";
 
 export function Card({ title, action, children, className = "" }) {
   return (
-    <section className={`rounded-2xl bg-white p-4 shadow-sm ${className}`}>
+    <section className={`rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)] ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between">
-          {title && <h2 className="text-base font-semibold text-stone-800">{title}</h2>}
+          {title && <h2 className="text-base font-bold text-ink">{title}</h2>}
           {action}
         </div>
       )}
@@ -44,13 +46,14 @@ export function Chip({ value }) {
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
   const styles = {
-    primary: "bg-teal-700 text-white hover:bg-teal-800",
-    secondary: "bg-stone-100 text-stone-800 hover:bg-stone-200",
+    primary: "bg-brand text-white hover:bg-brand-dark",
+    dark: "bg-ink text-white hover:bg-black",
+    secondary: "border border-line bg-white text-ink hover:bg-mist",
     danger: "bg-rose-600 text-white hover:bg-rose-700",
   };
   return (
     <button
-      className={`rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${styles[variant]} ${className}`}
+      className={`min-h-11 rounded-full px-4 py-2 text-sm font-bold transition disabled:opacity-50 ${styles[variant]} ${className}`}
       {...props}
     >
       {children}
@@ -82,4 +85,21 @@ export function useApi(path, { poll } = {}) {
     return () => clearInterval(id);
   }, [reload, poll]);
   return { data, error, reload };
+}
+
+// White bar at the top of inner pages, with an optional back link.
+export function PageHeader({ title, subtitle, back = "/" }) {
+  return (
+    <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
+      {back && (
+        <Link to={back} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-mist">
+          <Icon name="back" />
+        </Link>
+      )}
+      <div className={back ? "" : "px-1"}>
+        <h1 className="text-lg font-extrabold">{title}</h1>
+        {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+      </div>
+    </header>
+  );
 }
