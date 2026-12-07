@@ -1,0 +1,23 @@
+{
+  "_note": "SYNTHETIC demo family. Not real people. backend/app/seed.py creates this in the database.",
+  "family": "Aminah family (synthetic)",
+  "caregiver": {"name": "Daniel", "age": 38, "language": "English", "work": "Mon-Fri 09:00-18:00"},
+  "senior": {
+    "name": "Siti Aminah", "called": "Grandma / Nenek", "age": 81, "language": "Malay",
+    "citizenship": "SC", "needs_help_with_daily_activities": 3, "household_income_per_person_sgd": 1200
+  },
+  "current_medicines": [
+    {"name": "Amlodipine", "strength": "5mg", "dose": "1 tab", "frequency": "OM", "food": "after food", "times": ["08:00"]},
+    {"name": "Metformin", "strength": "500mg", "dose": "1 tab", "frequency": "BD", "food": "with meals", "times": ["08:00", "20:00"]},
+    {"name": "Atorvastatin", "strength": "20mg", "dose": "1 tab", "frequency": "ON", "food": "", "times": ["21:00"]},
+    {"name": "Aspirin", "strength": "100mg", "dose": "1 tab", "frequency": "OM", "food": "after food", "times": ["08:00"]}
+  ],
+  "conditions": ["High blood pressure", "Type 2 diabetes"],
+  "allergies": ["Penicillin"],
+  "demo_documents": {
+    "prescription.png": "Matches the current medicine list.",
+    "discharge-summary.pdf": "2 pages: fall with dizziness, allergy, advice (avoid grapefruit), follow-up in 2 weeks.",
+    "followup-memo.png": "THE DEMO DOCUMENT: Metformin 500mg -> 850mg (CHANGED), Aspirin STOPPED, next review in 4 weeks.",
+    "medicine-label.png": "Pharmacy label for the new Metformin 850mg."
+  }
+}
