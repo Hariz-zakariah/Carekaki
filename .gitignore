@@ -1,0 +1,35 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+web/dist/
+
+# Local data
+*.db
+*.sqlite3
+backend/uploads/
+backend/audio/
+*.ogg
+*.oga
+*.mp3
+!sample-data/demo-audio/*.mp3
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code local launch configs
+.claude/

@@ -1,0 +1,2 @@
+# Optional offline speech-to-text fallback (STT_PROVIDER=whisper). Large download.
+faster-whisper>=1.0
