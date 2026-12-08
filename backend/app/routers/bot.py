@@ -5,9 +5,9 @@ from sqlmodel import Session, select
 
 from ..config import get_settings
 from ..db import get_session
-from ..models import OutboxMessage, Senior
+from ..models import OutboxMessage
 from ..schemas import RegisterChatIn
-from ..services.family import current_family, senior_by_chat
+from ..services.family import caregiver_of, current_family, senior_by_chat, senior_of
 from ..services.i18n import phrase
 
 router = APIRouter(tags=["bot"])
@@ -15,12 +15,27 @@ router = APIRouter(tags=["bot"])
 
 @router.post("/bot/register")
 def register(body: RegisterChatIn, session: Session = Depends(get_session)):
-    """Link a Telegram chat to the demo senior (first /start wins; use /demo/reset to redo)."""
-    senior = senior_by_chat(session, body.chat_id)
-    if not senior:
-        family = current_family(session)
-        senior = session.exec(select(Senior).where(Senior.family_id == family.id)).first()
+    """Link a Telegram chat to the demo senior, or to the caregiver for alerts (role="caregiver").
+
+    One chat has one role: the last /start decides. Use /demo/reset to start over.
+    """
+    family = current_family(session)
+    senior = senior_of(session, family.id)
+    caregiver = caregiver_of(session, family.id)
+    if body.role == "caregiver":
+        caregiver.telegram_chat_id = body.chat_id
+        if senior.telegram_chat_id == body.chat_id:
+            senior.telegram_chat_id = None  # this chat switched from senior to caregiver
+        session.add_all([caregiver, senior])
+        session.commit()
+        return {"caregiver": caregiver.name,
+                "welcome": f"Hi {caregiver.name}, this chat now gets Carekaki alerts about {senior.display_name}: "
+                           "missed medicines, symptoms, emergencies and new documents."}
+    if not senior_by_chat(session, body.chat_id):
         senior.telegram_chat_id = body.chat_id
+        if caregiver and caregiver.telegram_chat_id == body.chat_id:
+            caregiver.telegram_chat_id = None  # this chat switched from caregiver to senior
+            session.add(caregiver)
         session.add(senior)
         session.commit()
     return {"senior": senior.display_name,

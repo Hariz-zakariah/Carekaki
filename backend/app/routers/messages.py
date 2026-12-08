@@ -5,11 +5,11 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Message
+from ..models import Message, OutboxMessage
 from ..schemas import ToSeniorIn
 from ..services import ai, speech
 from ..services.conversation import handle_senior_reply, send_to_senior
-from ..services.family import current_family, senior_by_chat, senior_of
+from ..services.family import caregiver_by_chat, current_family, senior_by_chat, senior_of
 
 router = APIRouter(tags=["messages"])
 log = logging.getLogger("carekaki.messages")
@@ -30,6 +30,12 @@ async def from_senior(
     session: Session = Depends(get_session),
 ):
     """Called by the Telegram bot with a voice note (or typed text) from the senior."""
+    caregiver = caregiver_by_chat(session, chat_id) if chat_id else None
+    if caregiver:  # the caregiver's alert chat: never count this as the senior's answer
+        session.add(OutboxMessage(chat_id=chat_id, text="This chat only receives alerts. "
+                                  "To message your family member, use the Carekaki dashboard."))
+        session.commit()
+        return {"ignored": "caregiver chat"}
     senior = senior_by_chat(session, chat_id) if chat_id else None
     if not senior:
         senior = senior_of(session, current_family(session).id)

@@ -26,8 +26,10 @@ SORRY = "Sorry, something went wrong. Maaf, ada masalah."
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text("hello 👋")
+    # t.me/<bot>?start=caregiver links this chat to the caregiver (alerts only); plain /start = the senior.
+    role = "caregiver" if context.args and context.args[0] == "caregiver" else "senior"
     try:
-        info = await api.register(update.effective_chat.id, update.effective_user.full_name)
+        info = await api.register(update.effective_chat.id, update.effective_user.full_name, role)
         await update.message.reply_text(info["welcome"])
     except httpx.HTTPError as err:
         log.error("register failed: %s", err)

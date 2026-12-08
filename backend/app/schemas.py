@@ -107,6 +107,7 @@ class SchemeProfile(BaseModel):
 class RegisterChatIn(BaseModel):
     chat_id: int
     name: str = ""
+    role: Literal["senior", "caregiver"] = "senior"  # "caregiver" from t.me/<bot>?start=caregiver
 
 
 # ---------- Ask Carekaki assistant ----------

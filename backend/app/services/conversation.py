@@ -5,8 +5,9 @@ from datetime import timedelta
 
 from sqlmodel import Session, select
 
-from ..models import Alert, Message, ReminderEvent
+from ..models import Message, ReminderEvent
 from . import ai
+from .alerts import raise_alert
 from .clock import now
 from .family import senior_of
 from .i18n import phrase
@@ -50,14 +51,14 @@ def handle_senior_reply(session: Session, family_id: int, original: str, english
 
     who = senior.display_name if senior else "Senior"
     if result.emergency:
-        session.add(Alert(family_id=family_id, kind="emergency", emergency=True,
-                          text=f"Possible emergency: {who} said \"{english}\". Call her now. If you cannot reach her, call 995."))
+        raise_alert(session, family_id, "emergency", emergency=True,
+                    text=f"Possible emergency: {who} said \"{english}\". Call her now. If you cannot reach her, call 995.")
     elif result.category == "SYMPTOM":
-        session.add(Alert(family_id=family_id, kind="symptom", text=f"{who} said: \"{english}\""))
+        raise_alert(session, family_id, "symptom", f"{who} said: \"{english}\"")
     elif result.category == "QUESTION":
-        session.add(Alert(family_id=family_id, kind="question", text=f"{who} asked: \"{english}\""))
+        raise_alert(session, family_id, "question", f"{who} asked: \"{english}\"")
     elif result.category == "NOT_TAKEN":
-        session.add(Alert(family_id=family_id, kind="missed_dose", text=f"{who} has not taken her medicine: \"{english}\""))
+        raise_alert(session, family_id, "missed_dose", f"{who} has not taken her medicine: \"{english}\"")
 
     # Short spoken answer back to the senior (fixed phrases, never medical advice).
     key = {"TAKEN": "ack_taken", "SYMPTOM": "ack_symptom"}.get(result.category, "ack_other")

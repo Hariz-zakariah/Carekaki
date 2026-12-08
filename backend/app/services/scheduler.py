@@ -9,8 +9,9 @@ from sqlmodel import Session, select
 
 from ..config import get_settings
 from ..db import get_engine
-from ..models import Alert, Medication, Message, OutboxMessage, ReminderEvent
+from ..models import Medication, Message, OutboxMessage, ReminderEvent
 from . import speech
+from .alerts import raise_alert
 from .clock import now
 from .family import caregiver_of, senior_of
 from .i18n import phrase
@@ -172,7 +173,7 @@ def _flag_missed(session: Session, slot: list[ReminderEvent], prefix: str = "") 
         session.add(event)
     text = (f"{prefix}{names} ({slot[0].scheduled_at:%H:%M}). Maybe give {who} a call?" if prefix else
             f"{who} has not confirmed {names} ({slot[0].scheduled_at:%H:%M}). Maybe give her a call?")
-    session.add(Alert(family_id=slot[0].family_id, kind="missed_dose", text=text))
+    raise_alert(session, slot[0].family_id, "missed_dose", text)
     session.commit()
 
 
