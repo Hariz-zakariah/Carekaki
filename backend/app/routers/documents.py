@@ -9,10 +9,11 @@ from sqlmodel import Session, select
 
 from ..config import get_settings
 from ..db import get_session
-from ..models import Alert, MedicalDocument
+from ..models import MedicalDocument
 from ..schemas import ConfirmRequest, Draft
 from ..services import ai
-from ..services.family import caregiver_of, current_family, senior_by_chat, senior_of
+from ..services.alerts import raise_alert
+from ..services.family import caregiver_by_chat, caregiver_of, current_family, senior_by_chat, senior_of
 from ..services.i18n import phrase
 from ..services.records import apply_confirmed, build_draft, current_medicines
 from ..services.scheduler import queue_for_senior
@@ -47,8 +48,11 @@ async def upload(
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "File is larger than 10 MB")
 
+    caregiver = caregiver_by_chat(session, chat_id) if chat_id else None
+    if caregiver:  # sent from the caregiver's own Telegram: it's the caregiver's upload, not the senior's
+        uploaded_by = "caregiver"
     senior = senior_by_chat(session, chat_id) if chat_id else None
-    family_id = senior.family_id if senior else current_family(session).id
+    family_id = caregiver.family_id if caregiver else senior.family_id if senior else current_family(session).id
     path = get_settings().upload_dir / f"{uuid.uuid4().hex}{ALLOWED[mime]}"
     path.write_bytes(data)
 
@@ -71,8 +75,8 @@ async def upload(
     if uploaded_by == "senior":
         who = senior_of(session, family_id)
         caregiver = caregiver_of(session, family_id)
-        session.add(Alert(family_id=family_id, kind="new_document", link=f"/records/{doc.id}",
-                          text=f"{who.display_name} sent a new {doc.doc_type} - please review."))
+        raise_alert(session, family_id, "new_document", link=f"/records/{doc.id}",
+                    text=f"{who.display_name} sent a new {doc.doc_type} - please review.")
         queue_for_senior(session, family_id,
                          phrase("doc_received", who.preferred_language, caregiver=caregiver.name),
                          who.preferred_language, demo_key="doc_received")

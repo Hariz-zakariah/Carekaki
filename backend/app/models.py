@@ -36,6 +36,7 @@ class Caregiver(SQLModel, table=True):
     work_start: str = "09:00"
     work_end: str = "18:00"
     work_days: str = "Mon,Tue,Wed,Thu,Fri"
+    telegram_chat_id: Optional[int] = None  # set when the caregiver opens the bot with ?start=caregiver
 
 
 class Appointment(SQLModel, table=True):

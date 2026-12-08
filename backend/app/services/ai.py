@@ -21,7 +21,7 @@ from typing import Callable
 from pydantic import ValidationError
 
 from ..config import BACKEND_DIR, get_settings
-from ..schemas import AssistantParse, Extraction, ReplyClassification, Transcript
+from ..schemas import AssistantParse, Extraction, ReplyClassification, ReplyUnderstanding, Transcript
 from .clock import now
 from .i18n import LANG_NAMES
 
@@ -76,6 +76,22 @@ Return ONLY JSON that matches this JSON Schema:
 {schema}
 """
 
+UNDERSTAND_PROMPT = """An elderly person in Singapore replied to a medicine reminder, in {lang}.
+1. english: translate the reply into plain English. Keep medicine names and numbers unchanged.
+2. category: TAKEN (took the medicine), NOT_TAKEN (did not, will not, or forgot),
+SYMPTOM (mentions feeling unwell, pain, dizziness, a fall or any health complaint),
+QUESTION (asks something), OTHER.
+If the reply mentions taking the medicine AND a symptom, choose SYMPTOM.
+3. emergency = true if it suggests chest pain, trouble breathing, a fall with injury,
+fainting, stroke signs or sudden confusion.
+Never diagnose. summary_en: one short, neutral English sentence of what they said.
+
+Reply: {original}
+
+Return ONLY JSON that matches this JSON Schema:
+{schema}
+"""
+
 TRANSLATE_PROMPT = """Translate the text below into {lang}.
 Use simple, warm, everyday words for an elderly person in Singapore.
 Keep medicine names, numbers and times unchanged. Return only the translation.
@@ -114,14 +130,30 @@ def _gemini_client():
     return genai.Client(api_key=get_settings().gemini_api_key)
 
 
-def _gemini(parts: list, json_mode: bool) -> str:
+_minimal_thinking_ok = True  # set to False if the chosen model rejects thinking_level
+
+
+def _gemini(parts: list, json_mode: bool, fast: bool = False) -> str:
+    """fast=True: minimal thinking, for short tasks like sorting a reply (about 3s instead of 5-7s).
+    Reading documents keeps full thinking."""
+    global _minimal_thinking_ok
     from google.genai import types
 
-    config = types.GenerateContentConfig(response_mime_type="application/json") if json_mode else None
-    resp = _gemini_client().models.generate_content(
-        model=get_settings().gemini_model, contents=parts, config=config
-    )
-    return resp.text or ""
+    def config(minimal: bool):
+        extra = {"thinking_config": types.ThinkingConfig(thinking_level="minimal")} if minimal else {}
+        mime = {"response_mime_type": "application/json"} if json_mode else {}
+        return types.GenerateContentConfig(**mime, **extra) if (mime or extra) else None
+
+    model = get_settings().gemini_model
+    if fast and _minimal_thinking_ok:
+        try:
+            return _gemini_client().models.generate_content(model=model, contents=parts, config=config(True)).text or ""
+        except Exception as err:  # noqa: BLE001 - older models reject thinking_level with a 400
+            if "INVALID_ARGUMENT" not in str(err):
+                raise
+            log.warning("model %s rejects minimal thinking; using its default from now on", model)
+            _minimal_thinking_ok = False
+    return _gemini_client().models.generate_content(model=model, contents=parts, config=config(False)).text or ""
 
 
 def _blob(data: bytes, mime: str):
@@ -209,7 +241,7 @@ def classify_reply(original: str, english: str) -> ReplyClassification:
         prompt = CLASSIFY_PROMPT.format(
             original=original, english=english, schema=json.dumps(ReplyClassification.model_json_schema())
         )
-        raw = _cached("classify", [original, english], lambda: _call("classify", lambda: _gemini([prompt], True)))
+        raw = _cached("classify", [original, english], lambda: _call("classify", lambda: _gemini([prompt], True, fast=True)))
         try:
             result = ReplyClassification.model_validate_json(_strip_fences(raw))
         except ValidationError:
@@ -221,13 +253,33 @@ def classify_reply(original: str, english: str) -> ReplyClassification:
     return result
 
 
+def understand_reply(original: str, lang: str) -> tuple[str, ReplyClassification]:
+    """Translate a typed non-English reply AND classify it in one AI call (was two calls).
+    Returns (english, classification). Falls back to the two separate calls if the answer is malformed."""
+    if _provider() == "mock":
+        english = translate(original, "en")
+        return english, classify_reply(original, english)
+    prompt = UNDERSTAND_PROMPT.format(lang=LANG_NAMES.get(lang, lang), original=original,
+                                      schema=json.dumps(ReplyUnderstanding.model_json_schema()))
+    raw = _cached("understand", [original, lang], lambda: _call("understand", lambda: _gemini([prompt], True, fast=True)))
+    try:
+        both = ReplyUnderstanding.model_validate_json(_strip_fences(raw))
+    except ValidationError:
+        english = translate(original, "en")
+        return english, classify_reply(original, english)
+    result = ReplyClassification(category=both.category, emergency=both.emergency, summary_en=both.summary_en)
+    if is_emergency(original, both.english):  # same safety backstop as classify_reply
+        result.emergency, result.category = True, "SYMPTOM"
+    return both.english, result
+
+
 def translate(text: str, target_lang: str) -> str:
     if not text.strip():
         return text
     if _provider() == "mock":
         return _MOCK_TRANSLATIONS.get((text.strip(), target_lang), f"[{target_lang}] {text}")
     prompt = TRANSLATE_PROMPT.format(lang=LANG_NAMES.get(target_lang, target_lang), text=text)
-    return _cached("translate", [text, target_lang], lambda: _call("translate", lambda: _gemini([prompt], False))).strip()
+    return _cached("translate", [text, target_lang], lambda: _call("translate", lambda: _gemini([prompt], False, fast=True))).strip()
 
 
 def plain_language(text: str) -> str:
