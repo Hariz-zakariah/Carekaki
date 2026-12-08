@@ -10,9 +10,10 @@ from . import ai
 from .clock import now
 from .family import senior_of
 from .i18n import phrase
-from .scheduler import caregiver_name, queue_for_senior
+from .scheduler import MAX_NUDGES, caregiver_name, queue_for_senior, slot_of
 
 _STATUS = {"TAKEN": "taken", "NOT_TAKEN": "not_taken"}
+_CLEAR = {"TAKEN", "NOT_TAKEN", "SYMPTOM"}  # answers that stop the repeat reminders
 
 
 def handle_senior_reply(session: Session, family_id: int, original: str, english: str, lang: str,
@@ -27,13 +28,21 @@ def handle_senior_reply(session: Session, family_id: int, original: str, english
                                     ReminderEvent.sent_at >= now() - timedelta(hours=3))
         .order_by(ReminderEvent.sent_at.desc())
     ).first()
+    # Only a clear answer stops the repeats. "ok", "ah" or a silent voice note (OTHER) and
+    # questions keep the reminder open, and the bot asks again for "sudah" or "belum".
+    clear = result.emergency or result.category in _CLEAR
+    ask_again = bool(event) and not clear and event.status == "sent"
     if event:
-        event.reply_text, event.reply_english, event.category = original, english, result.category
-        if result.category in _STATUS:
-            event.status = _STATUS[result.category]
-        elif result.category == "SYMPTOM" and re_taken(english):
-            event.status = "taken"
-        session.add(event)
+        # One reply (voice or text) answers every medicine sent at that time, e.g. all of 08:00.
+        for item in slot_of(session, event, ["sent", "missed"]) or [event]:
+            item.reply_text, item.reply_english, item.category = original, english, result.category
+            if result.category in _STATUS:
+                item.status = _STATUS[result.category]
+            elif result.category == "SYMPTOM" and re_taken(english):
+                item.status = "taken"
+            if clear:
+                item.nudges = MAX_NUDGES  # she answered: stop repeating (Daniel still gets any alert below)
+            session.add(item)
 
     message = Message(family_id=family_id, direction="from_senior", original_text=original,
                       translated_text=english, language=lang, audio_path=audio_path, category=result.category)
@@ -52,9 +61,14 @@ def handle_senior_reply(session: Session, family_id: int, original: str, english
 
     # Short spoken answer back to the senior (fixed phrases, never medical advice).
     key = {"TAKEN": "ack_taken", "SYMPTOM": "ack_symptom"}.get(result.category, "ack_other")
+    if ask_again and result.category != "QUESTION":
+        key = "ask_again"  # unclear reply: ask again instead of "I'll tell Daniel"
     if senior:
-        ack = phrase(key, senior.preferred_language, who=senior.address_as, caregiver=caregiver_name(session, family_id))
-        queue_for_senior(session, family_id, ack, senior.preferred_language, demo_key=key)
+        lang = senior.preferred_language
+        ack = phrase(key, lang, who=senior.address_as, caregiver=caregiver_name(session, family_id))
+        if ask_again and key != "ask_again":  # a question: pass it on to Daniel AND ask again
+            ack += " " + phrase("ask_again", lang, who=senior.address_as)
+        queue_for_senior(session, family_id, ack, lang, demo_key=key)
 
     session.commit()
     session.refresh(message)

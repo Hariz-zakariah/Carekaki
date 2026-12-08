@@ -201,6 +201,8 @@ def extract_document(data: bytes, mime: str, current_meds: list[dict]) -> Extrac
 
 
 def classify_reply(original: str, english: str) -> ReplyClassification:
+    if not original.strip():  # no words heard (silent voice note): unclear, no AI call needed
+        return ReplyClassification(category="OTHER", summary_en=english)
     if _provider() == "mock":
         result = _mock_classify(f"{original} {english}")
     else:

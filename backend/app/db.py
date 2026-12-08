@@ -18,6 +18,30 @@ def init_db() -> None:
     from . import models  # noqa: F401  (registers the tables)
 
     SQLModel.metadata.create_all(get_engine())
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """create_all never changes an existing table. Add new nullable/defaulted columns to an old
+    SQLite file, so a teammate's database keeps working after they pull a model change."""
+    engine = get_engine()
+    if engine.dialect.name != "sqlite":
+        return
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            existing = {row[1] for row in conn.exec_driver_sql(f'PRAGMA table_info("{table.name}")')}
+            if not existing:
+                continue
+            for column in table.columns:
+                if column.name in existing:
+                    continue
+                sql = f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {column.type.compile(engine.dialect)}'
+                default = column.default.arg if column.default is not None and column.default.is_scalar else None
+                if isinstance(default, (int, float)) and not isinstance(default, bool):
+                    sql += f" DEFAULT {default}"
+                elif isinstance(default, str):
+                    sql += " DEFAULT '" + default.replace("'", "''") + "'"
+                conn.exec_driver_sql(sql)
 
 
 def reset_db() -> None:
