@@ -6,21 +6,45 @@ from datetime import timedelta
 from sqlmodel import Session, select
 
 from ..models import Message, ReminderEvent
+from ..schemas import ReplyClassification
 from . import ai
 from .alerts import raise_alert
 from .clock import now
 from .family import senior_of
 from .i18n import phrase
+from .language import detect_language, supported_or
+from .quick_reply import quick_answer
 from .scheduler import MAX_NUDGES, caregiver_name, queue_for_senior, slot_of
 
 _STATUS = {"TAKEN": "taken", "NOT_TAKEN": "not_taken"}
 _CLEAR = {"TAKEN", "NOT_TAKEN", "SYMPTOM"}  # answers that stop the repeat reminders
 
 
+def reply_from_text(session: Session, family_id: int, text: str, preferred_lang: str) -> dict:
+    """A typed reply, with as few AI calls as possible:
+    a clear "sudah" / "belum" = no AI call; English = 1 call (classify); other languages = 1 call
+    (translate AND classify together)."""
+    lang = detect_language(text, preferred_lang)
+    quick = quick_answer(text)
+    if quick:
+        result, english = quick
+        if lang == "en":
+            english = text
+    elif lang == "en":
+        english, result = text, None
+    else:
+        english, result = ai.understand_reply(text, lang)
+    return handle_senior_reply(session, family_id, text, english, lang, result=result)
+
+
 def handle_senior_reply(session: Session, family_id: int, original: str, english: str, lang: str,
-                        audio_path: str | None = None) -> dict:
+                        audio_path: str | None = None, result: ReplyClassification | None = None) -> dict:
+    """`result`: the classification if already known (quick answer or combined AI call)."""
     senior = senior_of(session, family_id)
-    result = ai.classify_reply(original, english)
+    if result is None:
+        result = quick_answer(original)[0] if quick_answer(original) else ai.classify_reply(original, english)
+    if ai.is_emergency(original, english):  # the safety backstop runs whichever way it was classified
+        result.emergency, result.category = True, "SYMPTOM"
 
     # Link the reply to the latest reminder sent in the last 3 hours.
     event = session.exec(
@@ -65,11 +89,13 @@ def handle_senior_reply(session: Session, family_id: int, original: str, english
     if ask_again and result.category != "QUESTION":
         key = "ask_again"  # unclear reply: ask again instead of "I'll tell Daniel"
     if senior:
-        lang = senior.preferred_language
-        ack = phrase(key, lang, who=senior.address_as, caregiver=caregiver_name(session, family_id))
+        # Answer in the language she just used (she said "I took it" = English reply).
+        # Reminders keep using her chosen language, so one English word doesn't change them.
+        reply_lang = supported_or(lang, senior.preferred_language)
+        ack = phrase(key, reply_lang, who=senior.address_as, caregiver=caregiver_name(session, family_id))
         if ask_again and key != "ask_again":  # a question: pass it on to Daniel AND ask again
-            ack += " " + phrase("ask_again", lang, who=senior.address_as)
-        queue_for_senior(session, family_id, ack, lang, demo_key=key)
+            ack += " " + phrase("ask_again", reply_lang, who=senior.address_as)
+        queue_for_senior(session, family_id, ack, reply_lang, demo_key=key)
 
     session.commit()
     session.refresh(message)

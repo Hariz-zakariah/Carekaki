@@ -8,7 +8,7 @@ from ..db import get_session
 from ..models import Message, OutboxMessage
 from ..schemas import ToSeniorIn
 from ..services import ai, speech
-from ..services.conversation import handle_senior_reply, send_to_senior
+from ..services.conversation import handle_senior_reply, reply_from_text, send_to_senior
 from ..services.family import caregiver_by_chat, current_family, senior_by_chat, senior_of
 
 router = APIRouter(tags=["messages"])
@@ -52,9 +52,7 @@ async def from_senior(
             if not original.strip():
                 english = NO_WORDS
         elif text:
-            lang = senior.preferred_language
-            original = text
-            english = text if lang == "en" else ai.translate(text, "en")
+            return reply_from_text(session, senior.family_id, text, senior.preferred_language)
         else:
             raise HTTPException(400, "Send audio or text")
     except ai.AIError as err:

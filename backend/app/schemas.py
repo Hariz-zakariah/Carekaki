@@ -69,6 +69,11 @@ class ReplyClassification(BaseModel):
     summary_en: str = ""
 
 
+class ReplyUnderstanding(ReplyClassification):
+    """Translation and classification of a typed reply, from ONE AI call."""
+    english: str
+
+
 class Transcript(BaseModel):
     original: str
     english: str
@@ -108,6 +113,11 @@ class RegisterChatIn(BaseModel):
     chat_id: int
     name: str = ""
     role: Literal["senior", "caregiver"] = "senior"  # "caregiver" from t.me/<bot>?start=caregiver
+
+
+class LanguageIn(BaseModel):
+    language: Literal["zh", "ms", "ta", "en"]
+    chat_id: Optional[int] = None  # from the bot's language buttons; empty = the web app's senior
 
 
 # ---------- Ask Carekaki assistant ----------

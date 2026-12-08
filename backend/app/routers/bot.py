@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from ..config import get_settings
 from ..db import get_session
 from ..models import OutboxMessage
-from ..schemas import RegisterChatIn
+from ..schemas import LanguageIn, RegisterChatIn
 from ..services.family import caregiver_of, current_family, senior_by_chat, senior_of
 from ..services.i18n import phrase
 
@@ -39,6 +39,20 @@ def register(body: RegisterChatIn, session: Session = Depends(get_session)):
         session.add(senior)
         session.commit()
     return {"senior": senior.display_name,
+            "welcome": phrase("welcome", senior.preferred_language, who=senior.address_as)}
+
+
+@router.post("/senior/language")
+def set_language(body: LanguageIn, session: Session = Depends(get_session)):
+    """Set the language for reminders and replies. Used by the bot's language buttons (with chat_id)
+    and by the web app (without). Replies still follow the language she actually speaks."""
+    senior = senior_by_chat(session, body.chat_id) if body.chat_id else senior_of(session, current_family(session).id)
+    if not senior:
+        raise HTTPException(404, "This chat is not linked to a senior. Send /start first.")
+    senior.preferred_language = body.language
+    session.add(senior)
+    session.commit()
+    return {"language": senior.preferred_language,
             "welcome": phrase("welcome", senior.preferred_language, who=senior.address_as)}
 
 

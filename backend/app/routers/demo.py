@@ -8,9 +8,8 @@ from ..db import get_engine, get_session, reset_db
 from ..models import Medication, ReminderEvent
 from ..schemas import SimulateReplyIn
 from ..seed import seed_if_empty
-from ..services import ai
 from ..services.clock import now
-from ..services.conversation import handle_senior_reply
+from ..services.conversation import reply_from_text
 from ..services.family import current_family, senior_of
 from ..services.scheduler import send_reminder
 
@@ -45,9 +44,7 @@ def simulate_reply(body: SimulateReplyIn, session: Session = Depends(get_session
     """Pretend the senior replied (backup if Telegram or the microphone fails on stage)."""
     family = current_family(session)
     senior = senior_of(session, family.id)
-    lang = senior.preferred_language
-    english = body.text if lang == "en" else ai.translate(body.text, "en")
-    return handle_senior_reply(session, family.id, body.text, english, lang)
+    return reply_from_text(session, family.id, body.text, senior.preferred_language)
 
 
 @router.post("/reset")
