@@ -103,7 +103,9 @@ class ReminderEvent(SQLModel, table=True):
     medication_id: int = Field(foreign_key="medication.id")
     scheduled_at: NaiveDatetime
     status: str = "scheduled"              # scheduled | sent | taken | not_taken | missed | cancelled
-    sent_at: Optional[NaiveDatetime] = None
+    sent_at: Optional[NaiveDatetime] = None       # first time it was sent
+    last_sent_at: Optional[NaiveDatetime] = None  # last reminder or nudge sent
+    nudges: int = 0                               # repeat reminders sent after the first one
     reply_text: Optional[str] = None
     reply_english: Optional[str] = None
     category: Optional[str] = None         # TAKEN | NOT_TAKEN | SYMPTOM | QUESTION | OTHER

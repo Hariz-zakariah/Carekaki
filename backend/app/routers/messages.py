@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -11,6 +12,8 @@ from ..services.conversation import handle_senior_reply, send_to_senior
 from ..services.family import current_family, senior_by_chat, senior_of
 
 router = APIRouter(tags=["messages"])
+log = logging.getLogger("carekaki.messages")
+NO_WORDS = "(voice note with no clear words)"
 
 
 @router.get("/messages")
@@ -33,8 +36,15 @@ async def from_senior(
     try:
         if audio is not None:
             data = await audio.read()
-            transcript = speech.transcribe(data, audio.content_type or "audio/ogg")
-            original, english, lang = transcript.original, transcript.english, transcript.language
+            try:
+                transcript = speech.transcribe(data, audio.content_type or "audio/ogg")
+                original, english, lang = transcript.original, transcript.english, transcript.language
+            except ai.AIError as err:
+                # Silence or noise: don't fail. Treat it as an unclear reply, so the bot asks again.
+                log.warning("voice note not understood, treating it as unclear: %s", err)
+                original, english, lang = "", "", senior.preferred_language
+            if not original.strip():
+                english = NO_WORDS
         elif text:
             lang = senior.preferred_language
             original = text

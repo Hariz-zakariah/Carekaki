@@ -61,15 +61,16 @@ def reset(session: Session = Depends(get_session)):
 
 @router.post("/time-travel-missed")
 def mark_latest_missed(session: Session = Depends(get_session)):
-    """Make the latest sent reminder look 61 minutes old, so the next tick flags it as missed."""
+    """Make the latest sent reminder slot look too old, so it is flagged as missed now."""
+    from ..services.scheduler import mark_missed, missed_after, slot_of
+
     event = session.exec(select(ReminderEvent).where(ReminderEvent.status == "sent")
                          .order_by(ReminderEvent.sent_at.desc())).first()
     if not event:
         raise HTTPException(400, "Send a reminder first")
-    event.sent_at = now() - timedelta(minutes=61)
-    session.add(event)
+    for item in slot_of(session, event, ["sent"]):
+        item.sent_at = now() - missed_after() - timedelta(minutes=1)
+        session.add(item)
     session.commit()
-    from ..services.scheduler import mark_missed
-
     mark_missed(session)
     return {"ok": True}
