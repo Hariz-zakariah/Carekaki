@@ -1,7 +1,10 @@
-import { Card, ErrorNote, useApi } from "../components/ui.jsx";
+import { Link } from "react-router-dom";
+import { buildPoints } from "../components/summary.js";
+import { Card, ErrorNote, PageHeader, useApi } from "../components/ui.jsx";
 
 export default function Health() {
   const { data, error } = useApi("/health-summary");
+  const today = useApi("/today");
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-stone-500">Loading…</p>;
   const list = (items) =>
@@ -11,10 +14,28 @@ export default function Health() {
       <p className="text-sm text-stone-500">None recorded.</p>
     );
 
+  const points = buildPoints(data, today.data?.next_appointment);
+
   return (
     <>
-      <h1 className="text-2xl font-bold">Health summary</h1>
-      <Card title="⚠️ Allergies" className="border-l-4 border-rose-500">{list(data.allergies)}</Card>
+      <PageHeader
+        title={`${today.data?.senior.display_name || "Health"} summary`}
+        subtitle="From documents issued by clinics and hospitals"
+      />
+
+      <section data-ai="summary" className="space-y-2.5 rounded-[20px] bg-brand p-4 text-white">
+        <h2 className="text-[17px] font-extrabold">What you need to know</h2>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+          {points.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+        <div className="flex gap-3 pt-1 text-sm font-bold">
+          <Link to="/records" className="underline">Clinic documents</Link>
+          <Link to="/medicines" className="underline">Medicine times</Link>
+        </div>
+      </section>
+
+      <h2 className="pt-2 font-bold">Details</h2>
+      <Card title="Allergies" className={data.allergies.length ? "bg-rose-50" : ""}>{list(data.allergies)}</Card>
       <Card title="Current medicines">
         <ul className="divide-y divide-stone-100">
           {data.current_medicines.map((m) => (

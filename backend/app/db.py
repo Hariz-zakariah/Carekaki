@@ -25,6 +25,9 @@ def reset_db() -> None:
 
     SQLModel.metadata.drop_all(get_engine())
     SQLModel.metadata.create_all(get_engine())
+    from .services import hospital_mock
+
+    hospital_mock.reset()  # mock bills, refills and queue numbers start fresh too
 
 
 def get_session():

@@ -21,7 +21,7 @@ from typing import Callable
 from pydantic import ValidationError
 
 from ..config import BACKEND_DIR, get_settings
-from ..schemas import Extraction, ReplyClassification, Transcript
+from ..schemas import AssistantParse, Extraction, ReplyClassification, Transcript
 from .clock import now
 from .i18n import LANG_NAMES
 
@@ -241,6 +241,59 @@ def transcribe_and_translate(audio: bytes, mime: str) -> Transcript:
     raw = _cached("transcribe", [audio], lambda: _call("transcribe", lambda: _gemini([_blob(audio, mime), TRANSCRIBE_PROMPT], True)))
     try:
         return Transcript.model_validate_json(_strip_fences(raw))
+    except ValidationError as err:
+        raise AIError(f"AI returned data in the wrong shape: {err}") from err
+
+
+ASSISTANT_PROMPT = """You are the request reader for Carekaki, a health app for elderly people in
+Singapore. People speak English, Malay, Mandarin, Tamil, Singlish or a mix.
+Read what they said and fill in the JSON. Do not answer them and do not give medical advice.
+
+intent, one of:
+  book          - wants to see a doctor or book a NEW clinic or hospital visit
+  reschedule    - wants to move an existing appointment to another day or time
+  cancel_appt   - wants to cancel an existing appointment
+  queue         - wants a queue number / to register for today's appointment
+  pay           - wants to see or pay medical bills
+  refill        - wants more medicine, a medicine refill or delivery
+  labs          - asks about test results (cholesterol, HbA1c, blood sugar, kidney, blood pressure)
+  chas          - about their CHAS card, Healthier SG, Pioneer or Merdeka Generation
+  confirm_meds  - wants to check or approve new medicine reminder times
+  medicine      - asks about their medicines or what to take next
+  family        - about family or caregiver access to their health info
+  schemes       - about government support, subsidies or money help
+  summary       - wants their health summary, records or history
+  chat          - wants to send a message to family
+  unknown       - anything else
+clinic: one of {clinics}, or "" if none was named. Match loosely ("Bedok" = "Bedok Polyclinic").
+date: YYYY-MM-DD if a day was said, else "". Today is {today} ({weekday}).
+time: HH:MM in 24-hour time if a time was said, else "". "Morning" = 09:00, "afternoon" = 14:00.
+answer: "yes" if they agree or confirm, "no" if they refuse or cancel, else "".
+The app just asked them about: {expecting}. Use that to read short replies
+(for example "3pm" answers a question about when; "ok" answers a yes/no question).
+
+What they said: {text}
+
+Return ONLY JSON that matches this JSON Schema:
+{schema}
+"""
+
+
+def parse_request(text: str, expecting: str = "") -> AssistantParse:
+    """Read an Ask Carekaki request. Raises AIError if Gemini fails; mock mode uses rules."""
+    from .assistant_rules import CLINICS, rules_parse
+
+    today = now().date()
+    if _provider() == "mock":
+        return AssistantParse.model_validate(rules_parse(text, today))
+    prompt = ASSISTANT_PROMPT.format(
+        clinics=", ".join(CLINICS), today=today.isoformat(), weekday=today.strftime("%A"),
+        expecting=expecting or "nothing yet", text=text,
+        schema=json.dumps(AssistantParse.model_json_schema()),
+    )
+    raw = _cached("assistant", [text, expecting, today], lambda: _call("assistant", lambda: _gemini([prompt], True), attempts=2))
+    try:
+        return AssistantParse.model_validate_json(_strip_fences(raw))
     except ValidationError as err:
         raise AIError(f"AI returned data in the wrong shape: {err}") from err
 

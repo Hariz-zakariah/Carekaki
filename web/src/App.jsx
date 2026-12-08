@@ -1,5 +1,7 @@
-import { NavLink, Route, Routes, Link } from "react-router-dom";
-import Today from "./pages/Today.jsx";
+import { useState } from "react";
+import { NavLink, Route, Routes } from "react-router-dom";
+import Home from "./pages/Home.jsx";
+import Medicines from "./pages/Today.jsx";
 import CalendarPage from "./pages/Calendar.jsx";
 import Records from "./pages/Records.jsx";
 import RecordReview from "./pages/RecordReview.jsx";
@@ -7,56 +9,79 @@ import Health from "./pages/Health.jsx";
 import Messages from "./pages/Messages.jsx";
 import Schemes from "./pages/Schemes.jsx";
 import Family from "./pages/Family.jsx";
+import Services from "./pages/Services.jsx";
+import Profile from "./pages/Profile.jsx";
+import Appointments from "./pages/Appointments.jsx";
+import Payments from "./pages/Payments.jsx";
+import Refill from "./pages/Refill.jsx";
+import HealthRecords from "./pages/HealthRecords.jsx";
+import Chas from "./pages/Chas.jsx";
+import LockScreen from "./components/LockScreen.jsx";
+import { AssistantProvider } from "./components/assistant.jsx";
+import { Icon } from "./components/icons.jsx";
 
 const NAV = [
-  { to: "/", label: "Today", icon: "☀️" },
-  { to: "/calendar", label: "Calendar", icon: "📅" },
-  { to: "/records", label: "Records", icon: "📄" },
-  { to: "/health", label: "Health", icon: "💊" },
-  { to: "/messages", label: "Chat", icon: "💬" },
+  { to: "/", label: "Home", icon: "home" },
+  { to: "/calendar", label: "Calendar", icon: "calendar" },
+  { to: "/health-records", label: "Records", icon: "records" },
+  { to: "/services", label: "Services", icon: "services" },
+  { to: "/profile", label: "Profile", icon: "profile" },
 ];
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState(
+    sessionStorage.getItem("carekaki-unlocked") === "1" || localStorage.getItem("carekaki-lock") === "off"
+  );
+  const unlock = () => {
+    sessionStorage.setItem("carekaki-unlocked", "1");
+    setUnlocked(true);
+  };
+  if (!unlocked) return <LockScreen onUnlock={unlock} />;
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-teal-700 px-4 py-3 text-white">
-        <Link to="/" className="text-lg font-bold tracking-tight">
-          Carekaki
-        </Link>
-        <nav className="flex gap-3 text-sm">
-          <Link to="/schemes" className="opacity-90 hover:opacity-100">Schemes</Link>
-          <Link to="/family" className="opacity-90 hover:opacity-100">Family</Link>
+    <AssistantProvider>
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-mist">
+        <main className="flex-1 space-y-4 p-4 pb-40">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/medicines" element={<Medicines />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/records" element={<Records />} />
+            <Route path="/records/:id" element={<RecordReview />} />
+            <Route path="/health" element={<Health />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/schemes" element={<Schemes />} />
+            <Route path="/family" element={<Family />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/appointments" element={<Appointments />} />
+            <Route path="/payments" element={<Payments />} />
+            <Route path="/refill" element={<Refill />} />
+            <Route path="/health-records" element={<HealthRecords />} />
+            <Route path="/chas" element={<Chas />} />
+          </Routes>
+        </main>
+
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+        >
+          {NAV.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.to === "/"}
+              className={({ isActive }) =>
+                `flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
+                  isActive ? "font-bold text-brand" : "font-medium text-[#5e6e6b]"
+                }`
+              }
+            >
+              <Icon name={n.icon} />
+              {n.label}
+            </NavLink>
+          ))}
         </nav>
-      </header>
-
-      <main className="flex-1 space-y-4 p-4 pb-24">
-        <Routes>
-          <Route path="/" element={<Today />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/records" element={<Records />} />
-          <Route path="/records/:id" element={<RecordReview />} />
-          <Route path="/health" element={<Health />} />
-          <Route path="/messages" element={<Messages />} />
-          <Route path="/schemes" element={<Schemes />} />
-          <Route path="/family" element={<Family />} />
-        </Routes>
-      </main>
-
-      <nav className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-xl grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        {NAV.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.to === "/"}
-            className={({ isActive }) =>
-              `flex flex-col items-center py-2 text-xs ${isActive ? "font-semibold text-teal-700" : "text-stone-500"}`
-            }
-          >
-            <span className="text-lg" aria-hidden>{n.icon}</span>
-            {n.label}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+      </div>
+    </AssistantProvider>
   );
 }

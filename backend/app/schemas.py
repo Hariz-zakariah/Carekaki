@@ -107,3 +107,24 @@ class SchemeProfile(BaseModel):
 class RegisterChatIn(BaseModel):
     chat_id: int
     name: str = ""
+
+
+# ---------- Ask Carekaki assistant ----------
+class AssistantIn(BaseModel):
+    text: str
+    expecting: str = ""   # what the assistant just asked for: clinic | when | confirm | ""
+
+
+class AssistantParse(BaseModel):
+    intent: str = "unknown"   # book | reschedule | cancel_appt | queue | pay | refill | labs | chas | confirm_meds | medicine | family | schemes | summary | chat | unknown
+    clinic: str = ""
+    date: str = ""            # YYYY-MM-DD or ""
+    time: str = ""            # HH:MM (24h) or ""
+    answer: str = ""          # yes | no | ""
+
+
+class SlotCheckIn(BaseModel):
+    location: str
+    starts_at: str            # YYYY-MM-DDTHH:MM
+    ignore_id: Optional[int] = None  # the appointment being moved (so it doesn't clash with itself)
+
