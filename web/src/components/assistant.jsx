@@ -676,7 +676,10 @@ function AssistantSheet() {
   const [voiceError, setVoiceError] = useState("");
   const bottom = useRef(null);
   const speech = useSpeech((t) => handle(t, { voice: true }), lang, setVoiceError);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages.length, task, busy]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, task, busy]);
 
   const submit = (e) => {
     e.preventDefault();

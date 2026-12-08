@@ -292,7 +292,7 @@ def plain_language(text: str) -> str:
 def transcribe_and_translate(audio: bytes, mime: str) -> Transcript:
     if _provider() == "mock":
         return Transcript(original="Saya dah makan ubat, tapi kepala rasa pening sikit.", english="I have taken my medicine, but my head feels a bit dizzy.", language="ms")
-    raw = _cached("transcribe", [audio], lambda: _call("transcribe", lambda: _gemini([_blob(audio, mime), TRANSCRIBE_PROMPT], True)))
+    raw = _cached("transcribe", [audio], lambda: _call("transcribe", lambda: _gemini([_blob(audio, mime), TRANSCRIBE_PROMPT], True, fast=True)))
     try:
         return Transcript.model_validate_json(_strip_fences(raw))
     except ValidationError as err:
