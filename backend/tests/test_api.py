@@ -107,3 +107,19 @@ def test_schemes_use_fixed_rules(client):
     assert hcg["may_qualify"] is True
     rich = client.post("/schemes/check", json={"household_income_per_person": 99999}).json()["results"]
     assert next(r for r in rich if r["id"] == "hcg")["may_qualify"] is False
+
+
+def test_refill_request_stops_running_out_alert(client):
+    from app.services import hospital_mock
+
+    hospital_mock.reset()  # other tests may have ordered refills already
+    meds = client.get("/refills").json()["medicines"]
+    low = [m for m in meds if m["can_refill"]]
+    assert low and not any(m["requested"] for m in meds)
+    names = [m["name"] for m in low]
+    r = client.post("/refills", json={"medicines": names, "method": "pickup", "address": "", "leave_at_door": False})
+    assert r.status_code == 200
+    after = {m["name"]: m for m in client.get("/refills").json()["medicines"]}
+    for n in names:
+        assert after[n]["requested"] is True
+        assert after[n]["can_refill"] is False
