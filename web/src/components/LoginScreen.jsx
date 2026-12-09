@@ -1,8 +1,7 @@
-// Log in, like a real app. MOCK: two demo accounts, any password works.
-// Three ways in:
-//  1. Username + password
-//  2. Singpass (MOCK: a real launch hands off to the Singpass app; here you pick a demo person)
-//  3. Face ID / fingerprint (MOCK: only works on this phone after someone has logged in once,
+// Log in, like a real app. MOCK: two demo accounts.
+// Two ways in (no passwords):
+//  1. Singpass (MOCK: a real launch hands off to the Singpass app; here you pick a demo person)
+//  2. Face ID / fingerprint (MOCK: only works on this phone after someone has logged in once,
 //     like real banking and health apps)
 import { useEffect, useState } from "react";
 import { login } from "./demoState.js";
@@ -16,9 +15,6 @@ const ACCOUNTS = {
 const LAST = "carekaki-last-user"; // who last logged in on this phone (for Face ID)
 
 export default function LoginScreen({ onLogin }) {
-  const [user, setUser] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [sheet, setSheet] = useState(null); // null | "singpass" | "bio"
   const last = ACCOUNTS[localStorage.getItem(LAST)] ? localStorage.getItem(LAST) : null;
 
@@ -28,16 +24,6 @@ export default function LoginScreen({ onLogin }) {
     onLogin();
   };
 
-  const submit = (e) => {
-    e.preventDefault();
-    const key = user.trim().toLowerCase();
-    if (!ACCOUNTS[key]) return setError("We couldn't find that account. Try aminah or daniel.");
-    if (!password) return setError("Please enter your password.");
-    enter(key);
-  };
-
-  const field =
-    "mt-1.5 h-[52px] w-full rounded-2xl border border-white/25 bg-white/[0.07] px-4 text-[17px] text-white placeholder:text-white/40 focus:border-gold focus:outline-none";
   return (
     <div className="bg-night relative mx-auto flex min-h-screen max-w-xl flex-col overflow-hidden px-6 pb-8 pt-12 text-white">
       <LogoArc className="-right-40 top-10" />
@@ -49,47 +35,24 @@ export default function LoginScreen({ onLogin }) {
         <p className="text-base leading-relaxed text-night-text">Your own health, managed your way. Family can help, only when you say yes.</p>
       </div>
 
+      {/* Only Singpass and Face ID: no passwords to remember or be tricked into sharing. */}
       <div className="relative mt-auto space-y-3 pt-6">
-        <form onSubmit={submit} className="space-y-3 rounded-[28px] border border-white/15 bg-white/[0.08] p-5 backdrop-blur-sm">
-          <h2 className="sr-only">Log in</h2>
-          <label className="block text-sm font-bold text-[#d8ebe7]">
-            Username
-            <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" placeholder="e.g. aminah" className={field} />
-          </label>
-          <label className="block text-sm font-bold text-[#d8ebe7]">
-            Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={field} />
-          </label>
-          {error && <p className="rounded-xl bg-rose-100 p-2.5 text-sm font-semibold text-rose-900">{error}</p>}
-          <button type="submit" className="h-14 w-full rounded-full bg-gold text-lg font-extrabold text-ink">
-            Log in
-          </button>
-        </form>
-
-        <div className="flex items-center gap-3 px-2 text-[13px] font-semibold text-night-text" aria-hidden="true">
-          <span className="h-px flex-1 bg-white/20" /> or <span className="h-px flex-1 bg-white/20" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={() => setSheet("singpass")}
-            className="flex h-14 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-extrabold text-ink"
-          >
-            <Icon name="shield" size={20} className="text-rose-600" />
-            Singpass
-          </button>
-          <button
-            onClick={() => setSheet("bio")}
-            className="flex h-14 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/[0.08] text-[15px] font-extrabold text-white"
-          >
-            <Icon name="fingerprint" size={22} className="text-gold" />
-            Face ID
-          </button>
-        </div>
-
-        <p className="text-center text-[13px] text-night-text">
-          Demo: <b className="text-white">aminah</b> (Grandma) or <b className="text-white">daniel</b> (grandson). Any password.
-        </p>
+        <h2 className="sr-only">Log in</h2>
+        <button
+          onClick={() => setSheet("singpass")}
+          className="flex h-16 w-full items-center justify-center gap-2.5 rounded-full bg-white text-lg font-extrabold text-ink"
+        >
+          <Icon name="shield" size={24} className="text-rose-600" />
+          Log in with Singpass
+        </button>
+        <button
+          onClick={() => setSheet("bio")}
+          className="flex h-16 w-full items-center justify-center gap-2.5 rounded-full border border-white/25 bg-white/[0.08] text-lg font-extrabold text-white"
+        >
+          <Icon name="fingerprint" size={26} className="text-gold" />
+          {last ? `Face ID / fingerprint · ${ACCOUNTS[last].name.split(" ")[0]}` : "Face ID / fingerprint"}
+        </button>
+        <p className="pt-1 text-center text-[13px] text-night-text">Demo: tap Singpass and pick Siti Aminah or Daniel Tan.</p>
       </div>
 
       {sheet === "singpass" && <SingpassSheet onPick={enter} onClose={() => setSheet(null)} />}
@@ -174,7 +137,7 @@ function BiometricSheet({ who, onDone, onClose }) {
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <LogoMark size={56} />
           <p className="text-lg font-extrabold">Not set up on this phone yet</p>
-          <p className="text-[15px] text-muted">Log in once with your password or Singpass. After that, you can use Face ID or your fingerprint.</p>
+          <p className="text-[15px] text-muted">Log in once with Singpass. After that, you can use Face ID or your fingerprint on this phone.</p>
           <button onClick={onClose} className="mt-1 h-12 w-full rounded-full bg-ink font-bold text-white">
             OK
           </button>
