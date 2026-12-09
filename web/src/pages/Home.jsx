@@ -10,10 +10,12 @@ import DemoPanel from "../components/DemoPanel.jsx";
 import { ACCOUNTS, setViewing, useDemo } from "../components/demoState.js";
 import { Badge, useBadges } from "../components/badges.jsx";
 import { Logo, LogoArc } from "../components/Logo.jsx";
+import NotificationsButton from "../components/Notifications.jsx";
+import { useLang } from "../components/i18n.js";
 
-function greeting() {
+function greeting(t) {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return t(h < 12 ? "morning" : h < 18 ? "afternoon" : "evening");
 }
 
 function AttentionRow({ icon, tone, title, sub, children }) {
@@ -45,7 +47,7 @@ export default function Home() {
   // Stage controls for the live demo (send a reminder now, fake a reply...). Only with ?demo=1 in the address.
   const demo = params.get("demo") === "1";
   const { phone, other, access, link, proxy } = useDemo();
-  const { total } = useBadges();
+  const { t } = useLang();
   const bills = useApi("/bills", { poll: 8000 });
   const refills = useApi("/refills");
   const appts = useApi("/appointments/upcoming", { poll: 8000 });
@@ -67,15 +69,18 @@ export default function Home() {
         <LogoArc size={340} className="-right-28 -top-16" />
         <div className="relative flex items-center justify-between">
           <Logo size={34} onDark />
-          <Link to="/services" aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
-            <Icon name="bell" size={22} />
-            <Badge count={total} className="absolute -right-1 -top-1" />
-          </Link>
+          {/* Bell opens a list of what's waiting; the gear opens Settings. */}
+          <div className="flex items-center gap-2">
+            <NotificationsButton />
+            <Link to="/settings" aria-label={t("settings")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+              <Icon name="settings" size={22} />
+            </Link>
+          </div>
         </div>
         <div className="relative">
           <p className="text-sm font-semibold text-gold">{fmtDay(data.date)}</p>
           <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight">
-            {greeting()}, {userName}
+            {greeting(t)}, {userName}
           </h1>
         </div>
       </header>
@@ -83,7 +88,7 @@ export default function Home() {
       {(show === "own" || show === "senior") && (
         <>
           <section className="space-y-2.5">
-            <h2 className="font-bold">Needing your attention</h2>
+            <h2 className="font-bold">{t("attention")}</h2>
             {link === "invited" && (
               <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Family & Carers">
                 <Link to="/family" className={pill}>
@@ -127,7 +132,7 @@ export default function Home() {
                 </AttentionRow>
               ))}
             {(proxy ? data.alerts.length : access.requests.length + (link === "invited" ? 1 : 0)) === 0 && data.drafts_to_review.length === 0 && (proxy || !bills.data?.total_due) && (
-              <p className="text-sm text-muted">All good. Nothing needs you right now.</p>
+              <p className="text-sm text-muted">{t("allGood")}</p>
             )}
             {show === "senior" && data.alerts.map((a) => (
               <AttentionRow
@@ -197,7 +202,7 @@ export default function Home() {
       )}
 
       <section className="space-y-3">
-        <h2 className="font-bold">Services</h2>
+        <h2 className="font-bold">{t("services")}</h2>
         <ServiceGrid />
       </section>
 

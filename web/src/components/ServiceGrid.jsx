@@ -4,9 +4,11 @@ import { HOME_SERVICES, SERVICES } from "./services.js";
 import { useAssistant } from "./assistant.jsx";
 import { useDemo } from "./demoState.js";
 import { Badge, useBadges } from "./badges.jsx";
+import { useLang } from "./i18n.js";
 
 // items: a custom list (e.g. the services shared with a caregiver).
 export default function ServiceGrid({ all = false, items }) {
+  const { t } = useLang();
   const assistant = useAssistant();
   const { proxy, nickname } = useDemo();
   const { counts } = useBadges();
@@ -17,7 +19,7 @@ export default function ServiceGrid({ all = false, items }) {
         <Icon name={s.icon} />
         {!(proxy && s.ownerOnly) && <Badge count={counts[s.to]} className="absolute -right-1.5 -top-1.5" />}
       </span>
-      <span className="text-center text-xs font-semibold transition-colors group-hover:text-[#a06912]">{s.label}</span>
+      <span className="text-center text-xs font-semibold transition-colors group-hover:text-[#a06912]">{t(s.label)}</span>
     </>
   );
   return (

@@ -18,11 +18,11 @@ export const SERVICES = [
 // Shown on Home (first 8).
 export const HOME_SERVICES = SERVICES.slice(0, 8);
 
-// Groups on the Services page.
+// Groups on the Services page (title = i18n key).
 export const SERVICE_GROUPS = [
-  { id: "health", title: "Your health" },
-  { id: "money", title: "Money and support" },
-  { id: "people", title: "People" },
+  { id: "health", title: "groupHealth" },
+  { id: "money", title: "groupMoney" },
+  { id: "people", title: "groupPeople" },
 ];
 
 // What a caregiver can open for someone who accepted them.

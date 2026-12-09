@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { login } from "./demoState.js";
 import { Logo, LogoArc, LogoMark } from "./Logo.jsx";
 import { Icon } from "./icons.jsx";
+import { LANGUAGES, setLang, useLang } from "./i18n.js";
 
 const ACCOUNTS = {
   aminah: { phone: "grandma", name: "Siti Aminah" },
@@ -16,6 +17,7 @@ const LAST = "carekaki-last-user"; // who last logged in on this phone (for Face
 
 export default function LoginScreen({ onLogin }) {
   const [sheet, setSheet] = useState(null); // null | "singpass" | "bio"
+  const { lang, t } = useLang();
   const last = ACCOUNTS[localStorage.getItem(LAST)] ? localStorage.getItem(LAST) : null;
 
   const enter = (key) => {
@@ -28,11 +30,30 @@ export default function LoginScreen({ onLogin }) {
     <div className="bg-night relative mx-auto flex min-h-screen max-w-xl flex-col overflow-hidden px-6 pb-8 pt-12 text-white">
       <LogoArc className="-right-40 top-10" />
       <div className="relative space-y-3">
-        <Logo size={40} onDark textClass="text-[22px]" />
-        <h1 className="pt-5 text-[40px] font-extrabold leading-[1.05] tracking-tight">
-          Care that keeps you <span className="text-gold">independent.</span>
+        <div className="flex items-center justify-between gap-3">
+          <Logo size={40} onDark textClass="text-[22px]" />
+          {/* Language picker */}
+          <div role="radiogroup" aria-label={t("language")} className="flex rounded-full border border-white/20 bg-white/[0.08] p-1">
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.id}
+                role="radio"
+                aria-checked={lang === l.id}
+                aria-label={l.name}
+                onClick={() => setLang(l.id)}
+                className={`h-9 min-w-10 rounded-full px-2.5 text-[13px] font-extrabold ${lang === l.id ? "bg-gold text-ink" : "text-white"}`}
+              >
+                {l.short}
+              </button>
+            ))}
+          </div>
+        </div>
+        <h1 className="pt-5 text-[40px] font-extrabold leading-[1.1] tracking-tight">
+          {t("loginPre")}
+          <span className="text-gold">{t("loginEm")}</span>
+          {t("loginPost")}
         </h1>
-        <p className="text-base leading-relaxed text-night-text">Your own health, managed your way. Family can help, only when you say yes.</p>
+        <p className="text-base leading-relaxed text-night-text">{t("loginSub")}</p>
       </div>
 
       {/* Only Singpass and Face ID: no passwords to remember or be tricked into sharing. */}
@@ -43,16 +64,16 @@ export default function LoginScreen({ onLogin }) {
           className="flex h-16 w-full items-center justify-center gap-2.5 rounded-full bg-white text-lg font-extrabold text-ink"
         >
           <Icon name="shield" size={24} className="text-rose-600" />
-          Log in with Singpass
+          {t("singpass")}
         </button>
         <button
           onClick={() => setSheet("bio")}
           className="flex h-16 w-full items-center justify-center gap-2.5 rounded-full border border-white/25 bg-white/[0.08] text-lg font-extrabold text-white"
         >
           <Icon name="fingerprint" size={26} className="text-gold" />
-          {last ? `Face ID / fingerprint · ${ACCOUNTS[last].name.split(" ")[0]}` : "Face ID / fingerprint"}
+          {last ? `${t("faceId")} · ${ACCOUNTS[last].name.split(" ")[0]}` : t("faceId")}
         </button>
-        <p className="pt-1 text-center text-[13px] text-night-text">Demo: tap Singpass and pick Siti Aminah or Daniel Tan.</p>
+        <p className="pt-1 text-center text-[13px] text-night-text">{t("demoHint")}</p>
       </div>
 
       {sheet === "singpass" && <SingpassSheet onPick={enter} onClose={() => setSheet(null)} />}

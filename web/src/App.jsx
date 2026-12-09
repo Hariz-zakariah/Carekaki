@@ -24,11 +24,13 @@ import { loggedIn, setViewing, useDemo } from "./components/demoState.js";
 import { isCarePath } from "./components/services.js";
 import { Icon } from "./components/icons.jsx";
 import { Badge, useBadges } from "./components/badges.jsx";
+import Settings from "./pages/Settings.jsx";
+import { useLang } from "./components/i18n.js";
 
 const NAV = [
-  { to: "/", label: "Home", icon: "home" },
-  { to: "/services", label: "Services", icon: "services" },
-  { to: "/profile", label: "Profile", icon: "profile" },
+  { to: "/", label: "navHome", icon: "home" },
+  { to: "/services", label: "navServices", icon: "services" },
+  { to: "/profile", label: "navProfile", icon: "profile" },
 ];
 
 export default function App() {
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="/family" element={<Family />} />
             <Route path="/services" element={<Services />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/payments" element={<Payments />} />
             <Route path="/refill" element={<Refill />} />
@@ -87,6 +90,7 @@ export default function App() {
 // Bottom bar. Services shows how many things are waiting (bills, requests, medicine times...).
 function NavBar() {
   const { total } = useBadges();
+  const { t } = useLang();
   return (
     <nav
       aria-label="Main"
@@ -115,7 +119,7 @@ function NavBar() {
             <Icon name={n.icon} strokeWidth={isActive ? 2.75 : 2} />
             {n.to === "/services" && <Badge count={total} className="absolute -right-1 -top-2" />}
           </span>
-          {n.label}
+          {t(n.label)}
             </>
           )}
         </NavLink>
