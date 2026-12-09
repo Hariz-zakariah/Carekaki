@@ -45,3 +45,32 @@ body {
     radial-gradient(circle at 0% 0%, rgb(47 111 104 / 0.65), transparent 55%),
     radial-gradient(circle at 105% 40%, rgb(232 163 61 / 0.22), transparent 45%);
 }
+
+/* ---------- Hover / press feedback for buttons, cards and links ----------
+   Rounded buttons and tappable cards lift slightly with a soft shadow on hover,
+   and press in a little when tapped. Text links turn gold. Keyboard users get a gold focus ring. */
+button[class*="rounded"]:not(:disabled),
+a[href][class*="rounded"] {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
+}
+@media (hover: hover) {
+  button[class*="rounded"]:not(:disabled):hover,
+  a[href][class*="rounded"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgb(23 48 45 / 0.16);
+    filter: saturate(1.08) brightness(1.03);
+  }
+  a[href][class*="underline"]:hover { color: #a06912; }
+}
+button[class*="rounded"]:not(:disabled):active,
+a[href][class*="rounded"]:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+:focus-visible { outline: 3px solid #e8a33d; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  button[class*="rounded"]:not(:disabled):hover,
+  a[href][class*="rounded"]:hover,
+  button[class*="rounded"]:not(:disabled):active,
+  a[href][class*="rounded"]:active { transform: none; }
+}
