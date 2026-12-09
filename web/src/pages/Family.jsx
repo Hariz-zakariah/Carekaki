@@ -313,7 +313,7 @@ function Circle({ onAdd, onInvite }) {
         ))}
       </div>
 
-      <button onClick={resetAccess} className="text-xs font-semibold text-muted underline">
+      <button onClick={resetAccess} className="text-[11px] text-muted/40 hover:text-muted">
         Reset demo access
       </button>
     </>
