@@ -192,7 +192,7 @@ export default function Profile() {
         <p className="text-center text-xs text-muted">All data in this demo is synthetic.</p>
       </div>
 
-      {editing && editing !== "payment" && (
+      {CONTACT_FIELDS[editing] && (
         <EditContact
           field={editing}
           value={contact[editing]}
