@@ -92,7 +92,8 @@ export function useApi(path, { poll } = {}) {
 export function PageHeader({ title, subtitle, back }) {
   // Looking after someone: back goes to their page, not your own Services.
   const { proxy } = useDemo();
-  back = back === undefined ? (proxy ? "/caring" : "/services") : back;
+  // (Pages that say back="/services" mean "the services list", which for them is their page.)
+  if (back === undefined || back === "/services") back = proxy ? "/caring" : "/services";
   return (
     <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
       {back && (

@@ -285,12 +285,8 @@ function Circle({ onAdd, onInvite }) {
               </div>
               {status === "allowed" && <Icon name="chevron" />}
             </div>
-            <div className="mt-3">
-              {status === "allowed" ? (
-                <Button className="h-12 w-full text-base" onClick={viewThem}>
-                  Open {w.their} health services
-                </Button>
-              ) : status === "invited" ? (
+            <div className={status === "allowed" ? "" : "mt-3"}>
+              {status === "allowed" ? null : status === "invited" ? (
                 <div className="space-y-3">
                   <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
                     {them.name} invited you to be {w.their} caregiver.

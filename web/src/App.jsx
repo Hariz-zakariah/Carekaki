@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import Medicines from "./pages/Today.jsx";
 import CalendarPage from "./pages/Calendar.jsx";
@@ -52,7 +52,6 @@ export default function App() {
   return (
     <AssistantProvider>
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-mist">
-        <CaringBar />
         {/* key: switching whose info we show reloads every page with the right person's data */}
         <main key={subject} className="flex-1 space-y-4 p-4 pb-40">
           {leaving ? null : (
@@ -84,36 +83,6 @@ export default function App() {
   );
 }
 
-
-// Slim bar at the very top while you're looking after someone, so it's always clear whose info this is.
-function CaringBar() {
-  const { proxy, nickname } = useDemo();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  if (!proxy) return null;
-  return (
-    <div className="sticky top-0 z-30 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950">
-      <span className="h-2.5 w-2.5 flex-none rounded-full bg-emerald-500" />
-      <span className="flex-1">
-        Caring for <b>{nickname}</b>
-        {pathname !== "/caring" && (
-          <Link to="/caring" className="ml-2 font-semibold underline">
-            Their services
-          </Link>
-        )}
-      </span>
-      <button
-        onClick={() => {
-          setViewing("me");
-          navigate("/family");
-        }}
-        className="h-8 rounded-full bg-white px-3 font-bold"
-      >
-        Done
-      </button>
-    </div>
-  );
-}
 
 // Bottom bar. Services shows how many things are waiting (bills, requests, medicine times...).
 function NavBar() {
