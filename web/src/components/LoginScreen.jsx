@@ -16,7 +16,7 @@ const ACCOUNTS = {
 const LAST = "carekaki-last-user"; // who last logged in on this phone (for Face ID)
 
 export default function LoginScreen({ onLogin }) {
-  const [sheet, setSheet] = useState(null); // null | "singpass" | "bio"
+  const [sheet, setSheet] = useState(null); // null | "lang" | "singpass" | "bio"
   const { lang, t } = useLang();
   const last = ACCOUNTS[localStorage.getItem(LAST)] ? localStorage.getItem(LAST) : null;
 
@@ -32,21 +32,17 @@ export default function LoginScreen({ onLogin }) {
       <div className="relative space-y-3">
         <div className="flex items-center justify-between gap-3">
           <Logo size={40} onDark textClass="text-[22px]" />
-          {/* Language picker */}
-          <div role="radiogroup" aria-label={t("language")} data-no-translate className="flex rounded-full border border-white/20 bg-white/[0.08] p-1">
-            {LANGUAGES.map((l) => (
-              <button
-                key={l.id}
-                role="radio"
-                aria-checked={lang === l.id}
-                aria-label={l.name}
-                onClick={() => setLang(l.id)}
-                className={`h-9 min-w-10 rounded-full px-2.5 text-[13px] font-extrabold ${lang === l.id ? "bg-gold text-ink" : "text-white"}`}
-              >
-                {l.short}
-              </button>
-            ))}
-          </div>
+          {/* Language menu (names stay in their own language) */}
+          <button
+            onClick={() => setSheet("lang")}
+            data-no-translate
+            aria-label={t("language")}
+            className="flex h-11 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3.5 text-sm font-extrabold"
+          >
+            <Icon name="globe" size={18} className="text-gold" />
+            {LANGUAGES.find((l) => l.id === lang)?.name || "English"}
+            <Icon name="chevron" size={16} className="rotate-90" />
+          </button>
         </div>
         <h1 className="pt-5 text-[40px] font-extrabold leading-[1.1] tracking-tight">
           {t("loginPre")}
@@ -76,6 +72,27 @@ export default function LoginScreen({ onLogin }) {
         <p className="pt-1 text-center text-[13px] text-night-text">{t("demoHint")}</p>
       </div>
 
+      {sheet === "lang" && (
+        <Sheet title={t("language")} onClose={() => setSheet(null)}>
+          <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto" role="radiogroup" data-no-translate>
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.id}
+                role="radio"
+                aria-checked={lang === l.id}
+                onClick={() => {
+                  setLang(l.id);
+                  setSheet(null);
+                }}
+                className={`min-h-15 rounded-2xl border-2 px-3.5 py-2 text-left ${lang === l.id ? "border-[#e8a33d] bg-[#fbf1df]" : "border-line"}`}
+              >
+                <span className="block text-base font-extrabold leading-tight">{l.name}</span>
+                {l.en !== l.name && <span className="block text-xs font-semibold text-muted">{l.en}</span>}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
       {sheet === "singpass" && <SingpassSheet onPick={enter} onClose={() => setSheet(null)} />}
       {sheet === "bio" && <BiometricSheet who={last} onDone={() => enter(last)} onClose={() => setSheet(null)} />}
     </div>

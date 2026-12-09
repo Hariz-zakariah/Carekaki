@@ -9,7 +9,7 @@ from ..services import ai
 router = APIRouter(tags=["ui"])
 log = logging.getLogger("carekaki.ui")
 
-LANGS = {"en", "zh", "ms", "ta"}
+LANGS = {"en", *ai.UI_LANG_NAMES}
 
 
 class TranslateIn(BaseModel):

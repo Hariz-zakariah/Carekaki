@@ -53,12 +53,15 @@ export default function Settings() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setLang(l.id)}
-                className={`flex h-16 items-center justify-between rounded-2xl border-2 px-4 text-left text-lg font-extrabold ${
+                className={`flex min-h-16 items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2 text-left ${
                   on ? "border-[#e8a33d] bg-[#fbf1df]" : "border-line bg-white"
                 }`}
               >
-                {l.name}
-                {on && <Icon name="check" size={22} strokeWidth={2.8} className="text-[#a06912]" />}
+                <span className="min-w-0">
+                  <span className="block text-lg font-extrabold leading-tight">{l.name}</span>
+                  {l.en !== l.name && <span className="block text-xs font-semibold text-muted">{l.en}</span>}
+                </span>
+                {on && <Icon name="check" size={22} strokeWidth={2.8} className="flex-none text-[#a06912]" />}
               </button>
             );
           })}

@@ -299,11 +299,25 @@ Items:
 """
 
 
+# Languages the app's screens can be shown in (separate from the bot's reminder languages).
+UI_LANG_NAMES = {
+    "zh": "Mandarin Chinese (Simplified characters, as used in Singapore)",
+    "ms": "Malay (as used in Singapore)",
+    "ta": "Tamil (as used in Singapore)",
+    "hi": "Hindi",
+    "bn": "Bengali",
+    "id": "Bahasa Indonesia",
+    "tl": "Filipino (Tagalog)",
+    "my": "Burmese (Myanmar script)",
+    "yue": "written Cantonese, using Simplified Chinese characters as read in Singapore",
+}
+
+
 def translate_ui(texts: list[str], target_lang: str) -> list[str]:
     """Translate many short screen texts in one call. Falls back to the originals on any problem."""
     if target_lang == "en" or not texts or _provider() == "mock":
         return list(texts)
-    prompt = UI_TRANSLATE_PROMPT.format(lang=LANG_NAMES.get(target_lang, target_lang), items=json.dumps(texts, ensure_ascii=False))
+    prompt = UI_TRANSLATE_PROMPT.format(lang=UI_LANG_NAMES.get(target_lang, target_lang), items=json.dumps(texts, ensure_ascii=False))
     raw = _cached("ui", [target_lang, *texts], lambda: _call("translate_ui", lambda: _gemini([prompt], True, fast=True), attempts=2))
     try:
         out = json.loads(_strip_fences(raw))

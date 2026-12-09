@@ -3,11 +3,19 @@
 // automatically (see autoTranslate.js). Translations should be checked by a native speaker.
 import { useSyncExternalStore } from "react";
 
+// name: in its own language. en: the English name, shown small underneath.
+// The first four have hand translations; the rest are translated by Gemini (autoTranslate.js).
 export const LANGUAGES = [
-  { id: "en", short: "EN", name: "English" },
-  { id: "zh", short: "中文", name: "中文" },
-  { id: "ms", short: "BM", name: "Bahasa Melayu" },
-  { id: "ta", short: "தமிழ்", name: "தமிழ்" },
+  { id: "en", name: "English", en: "English" },
+  { id: "zh", name: "中文", en: "Mandarin" },
+  { id: "ms", name: "Bahasa Melayu", en: "Malay" },
+  { id: "ta", name: "தமிழ்", en: "Tamil" },
+  { id: "yue", name: "粤语", en: "Cantonese" },
+  { id: "hi", name: "हिन्दी", en: "Hindi" },
+  { id: "bn", name: "বাংলা", en: "Bengali" },
+  { id: "id", name: "Bahasa Indonesia", en: "Indonesian" },
+  { id: "tl", name: "Filipino", en: "Tagalog" },
+  { id: "my", name: "မြန်မာ", en: "Burmese" },
 ];
 export const TEXT_SIZES = [
   { id: "normal", zoom: 1 },
