@@ -43,7 +43,8 @@ export default function Settings() {
 
       <section className="space-y-2.5 pt-2">
         <SectionTitle>{t("appLanguage")}</SectionTitle>
-        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t("appLanguage")}>
+        {/* Language names stay in their own language */}
+        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t("appLanguage")} data-no-translate>
           {LANGUAGES.map((l) => {
             const on = l.id === lang;
             return (
@@ -62,12 +63,11 @@ export default function Settings() {
             );
           })}
         </div>
-        <p className="px-1 text-xs text-muted">{t("partlyEnglish")}</p>
       </section>
 
       <section className="space-y-2.5">
         <SectionTitle>{t("textSize")}</SectionTitle>
-        <div className={`${card} space-y-3`}>
+        <div className={card}>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("textSize")}>
             {TEXT_SIZES.map((s, i) => {
               const on = s.id === size;
@@ -89,7 +89,6 @@ export default function Settings() {
               );
             })}
           </div>
-          <p className="rounded-xl bg-mist p-3 text-[15px]">{t("sizePreview")}</p>
         </div>
       </section>
 

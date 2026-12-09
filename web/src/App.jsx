@@ -26,6 +26,7 @@ import { Icon } from "./components/icons.jsx";
 import { Badge, useBadges } from "./components/badges.jsx";
 import Settings from "./pages/Settings.jsx";
 import { useLang } from "./components/i18n.js";
+import { startAutoTranslate } from "./components/autoTranslate.js";
 
 const NAV = [
   { to: "/", label: "navHome", icon: "home" },
@@ -38,6 +39,11 @@ export default function App() {
     sessionStorage.getItem("carekaki-unlocked") === "1" || localStorage.getItem("carekaki-lock") === "off"
   );
   const { subject, viewing } = useDemo();
+  const { lang } = useLang();
+  // Show every text on screen in the chosen language.
+  useEffect(() => {
+    startAutoTranslate(lang);
+  }, [lang]);
   const { pathname } = useLocation();
   // Looking after someone only lasts while you're on the pages shared with you.
   // Going to Home, Services, Profile, Payments... takes you back to your own info.

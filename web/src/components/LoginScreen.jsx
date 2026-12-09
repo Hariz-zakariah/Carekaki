@@ -33,7 +33,7 @@ export default function LoginScreen({ onLogin }) {
         <div className="flex items-center justify-between gap-3">
           <Logo size={40} onDark textClass="text-[22px]" />
           {/* Language picker */}
-          <div role="radiogroup" aria-label={t("language")} className="flex rounded-full border border-white/20 bg-white/[0.08] p-1">
+          <div role="radiogroup" aria-label={t("language")} data-no-translate className="flex rounded-full border border-white/20 bg-white/[0.08] p-1">
             {LANGUAGES.map((l) => (
               <button
                 key={l.id}

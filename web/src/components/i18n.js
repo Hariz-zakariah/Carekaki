@@ -1,6 +1,6 @@
 // App language and text size, saved on this phone.
-// Covers the main screens (login, bottom bar, Home, Services, notifications, settings).
-// Other pages are still in English for now. Translations should be checked by a native speaker.
+// Hand translations for the main screens. Everything else on screen is translated
+// automatically (see autoTranslate.js). Translations should be checked by a native speaker.
 import { useSyncExternalStore } from "react";
 
 export const LANGUAGES = [
@@ -88,17 +88,10 @@ const S = {
   settings: { en: "Settings", zh: "设置", ms: "Tetapan", ta: "அமைப்புகள்" },
   settingsSub: { en: "Language, text size, reminders", zh: "语言、字体大小、提醒", ms: "Bahasa, saiz teks, peringatan", ta: "மொழி, எழுத்து அளவு, நினைவூட்டல்கள்" },
   appLanguage: { en: "App language", zh: "应用语言", ms: "Bahasa aplikasi", ta: "செயலி மொழி" },
-  partlyEnglish: {
-    en: "Some screens are still in English.",
-    zh: "部分页面仍为英文。",
-    ms: "Sesetengah skrin masih dalam Bahasa Inggeris.",
-    ta: "சில திரைகள் இன்னும் ஆங்கிலத்தில் உள்ளன.",
-  },
   textSize: { en: "Text size", zh: "字体大小", ms: "Saiz teks", ta: "எழுத்து அளவு" },
   size_normal: { en: "Normal", zh: "标准", ms: "Biasa", ta: "இயல்பு" },
   size_large: { en: "Large", zh: "大", ms: "Besar", ta: "பெரியது" },
   size_xl: { en: "Extra large", zh: "特大", ms: "Sangat besar", ta: "மிகப் பெரியது" },
-  sizePreview: { en: "This is how big the text will look.", zh: "文字会显示成这样大小。", ms: "Beginilah saiz teks akan kelihatan.", ta: "எழுத்துகள் இப்படித் தோன்றும்." },
   reminders: { en: "Reminders", zh: "提醒", ms: "Peringatan", ta: "நினைவூட்டல்கள்" },
   medReminders: { en: "Medicine reminders on Telegram", zh: "Telegram 服药提醒", ms: "Peringatan ubat di Telegram", ta: "Telegram-இல் மருந்து நினைவூட்டல்கள்" },
   apptReminders: { en: "Appointment reminders", zh: "预约提醒", ms: "Peringatan temu janji", ta: "சந்திப்பு நினைவூட்டல்கள்" },
@@ -142,6 +135,18 @@ export function translate(lang, key, vars) {
   let s = S[key]?.[lang] ?? S[key]?.en ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
   return s;
+}
+
+// English -> language map from the hand translations (used first by autoTranslate).
+export function dictionaryFor(lang) {
+  const out = {};
+  if (lang === "en") return out;
+  for (const v of Object.values(S)) {
+    if (!v.en || !v[lang] || v.en.includes("{")) continue;
+    out[v.en.trim()] = v[lang].trim();
+    out[v[lang].trim()] = v[lang].trim(); // already translated: leave it
+  }
+  return out;
 }
 
 export function useLang() {
