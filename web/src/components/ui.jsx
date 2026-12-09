@@ -88,7 +88,7 @@ export function useApi(path, { poll } = {}) {
 }
 
 // White bar at the top of inner pages, with an optional back link.
-export function PageHeader({ title, subtitle, back = "/" }) {
+export function PageHeader({ title, subtitle, back = "/services" }) {
   return (
     <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
       {back && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { Button, Card, ErrorNote } from "../components/ui.jsx";
+import { Button, Card, ErrorNote, PageHeader } from "../components/ui.jsx";
 
 const FIELDS = [
   ["age", "Age", "number"],
@@ -32,7 +32,7 @@ export default function Schemes() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Support you may qualify for</h1>
+      <PageHeader title="Support you may qualify for" />
       <p className="text-sm text-stone-500">
         Based on fixed rules, not AI. Only the agency can decide. Amounts must be verified with AIC.
       </p>

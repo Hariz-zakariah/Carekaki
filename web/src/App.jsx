@@ -22,6 +22,7 @@ import { AssistantProvider } from "./components/assistant.jsx";
 import { OWNER_ONLY, loggedIn, useDemo } from "./components/demoState.js";
 import { LockedNotice, OwnerOnlyNotice } from "./components/ViewingBar.jsx";
 import { Icon } from "./components/icons.jsx";
+import { Badge, useBadges } from "./components/badges.jsx";
 
 const NAV = [
   { to: "/", label: "Home", icon: "home" },
@@ -74,27 +75,39 @@ export default function App() {
           )}
         </main>
 
-        <nav
-          aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
-        >
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === "/"}
-              className={({ isActive }) =>
-                `flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
-                  isActive ? "font-bold text-brand" : "font-medium text-[#5e6e6b]"
-                }`
-              }
-            >
-              <Icon name={n.icon} />
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+        <NavBar />
       </div>
     </AssistantProvider>
+  );
+}
+
+
+// Bottom bar. Services shows how many things are waiting (bills, requests, medicine times...).
+function NavBar() {
+  const { total } = useBadges();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+    >
+      {NAV.map((n) => (
+        <NavLink
+          key={n.to}
+          to={n.to}
+          end={n.to === "/"}
+          className={({ isActive }) =>
+            `flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
+              isActive ? "font-bold text-brand" : "font-medium text-[#5e6e6b]"
+            }`
+          }
+        >
+          <span className="relative">
+            <Icon name={n.icon} />
+            {n.to === "/services" && <Badge count={total} className="absolute -right-3 -top-2" />}
+          </span>
+          {n.label}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, fileUrl, fmtTime } from "../api.js";
-import { Button, Chip, ErrorNote, useApi } from "../components/ui.jsx";
+import { Button, Chip, ErrorNote, useApi, PageHeader } from "../components/ui.jsx";
 
 export default function Messages() {
   const { data, error, reload } = useApi("/messages", { poll: 4000 });
@@ -28,7 +28,7 @@ export default function Messages() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Chat with Grandma</h1>
+      <PageHeader title="Chat with Grandma" />
       <p className="text-sm text-stone-500">You type English. She hears it in her language. Her voice replies show here in English.</p>
       <ErrorNote error={error} />
       <div className="space-y-3">

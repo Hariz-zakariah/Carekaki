@@ -9,6 +9,7 @@ import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
 import { accessStatus, danielAllowed, requestAccess, setViewing, useDemo } from "../components/demoState.js";
 import StatusLight from "../components/StatusLight.jsx";
+import { Badge, useBadges } from "../components/badges.jsx";
 
 function greeting() {
   const h = new Date().getHours();
@@ -41,9 +42,11 @@ const pill = "flex h-9 items-center rounded-full bg-ink px-3.5 text-[13px] font-
 export default function Home() {
   const { data, error, reload } = useApi("/today", { poll: 5000 });
   const [params] = useSearchParams();
-  const demo = params.get("demo") === "1" || localStorage.getItem("carekaki-demo") === "1";
+  // Stage controls for the live demo (send a reminder now, fake a reply...). Only with ?demo=1 in the address.
+  const demo = params.get("demo") === "1";
   const [menu, setMenu] = useState(false);
   const { phone, access, viewing, proxy } = useDemo();
+  const { total } = useBadges();
   const bills = useApi("/bills", { poll: 8000 });
   const refills = useApi("/refills");
   const appts = useApi("/appointments/upcoming", { poll: 8000 });
@@ -70,8 +73,9 @@ export default function Home() {
       <header className="-mx-4 -mt-4 space-y-3 bg-brand px-5 pb-5 pt-5 text-white">
         <div className="flex items-center justify-between">
           <span className="text-xl font-extrabold">Carekaki</span>
-          <Link to="/" aria-label="Notifications" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+          <Link to="/services" aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
             <Icon name="bell" size={22} />
+            <Badge count={total} className="absolute -right-1 -top-1" />
           </Link>
         </div>
         <div>

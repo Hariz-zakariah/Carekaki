@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, fileUrl } from "../api.js";
-import { Button, Card, Chip, ErrorNote } from "../components/ui.jsx";
+import { Button, Card, Chip, ErrorNote, PageHeader } from "../components/ui.jsx";
 import { useAssistant } from "../components/assistant.jsx";
 
 const ROW_STYLE = {
@@ -55,7 +55,7 @@ export default function RecordReview() {
   return (
     <>
       <Link to="/records" className="text-sm text-teal-700">← Records</Link>
-      <h1 className="text-2xl font-bold">Review: {doc.doc_type}</h1>
+      <PageHeader title={`Review: ${doc.doc_type}`} back="/health-records?tab=documents" />
       {draft.summary_en && <p className="rounded-xl bg-white p-3 text-stone-700 shadow-sm">{draft.summary_en}</p>}
       {doc.error && <ErrorNote error={doc.error} />}
       {draft.unreadable && <ErrorNote error="Parts of this document could not be read. Check every field." />}
