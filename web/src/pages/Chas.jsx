@@ -1,6 +1,6 @@
 // CHAS card and Healthier SG, HealthHub-style. MOCK sample data.
 // The card follows the CHAS card layout (tier colour, big CHAS letters, holder, NRIC, validity),
-// with no logos, a masked NRIC and a faint SAMPLE mark so it can't pass for a real card.
+// with no logos and a masked NRIC. The people and cards are made up for the prototype.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { fmtDay } from "../api.js";
@@ -19,7 +19,7 @@ const cardDate = (iso) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
 
 // Sizes use cqw (percent of the card's width), so the card keeps its proportions at any size,
-// like a real 85.6 x 54 mm card. Sample only: masked NRIC, faint SAMPLE mark, no logos.
+// like a real 85.6 x 54 mm card. NRIC is masked, as HealthHub shows it. Prototype data.
 function ChasCard({ data }) {
   const [back, setBack] = useState(false);
   const tierName = (data.card.match(/Blue|Orange|Green/) || ["Green"])[0];
@@ -39,13 +39,6 @@ function ChasCard({ data }) {
       <span aria-hidden="true" className="absolute inset-0 bg-white/10 [clip-path:polygon(48%_0,100%_0,100%_55%,70%_100%,52%_100%,58%_45%)]" />
       <span aria-hidden="true" className="absolute inset-0 bg-black/[0.06] [clip-path:polygon(60%_100%,100%_62%,100%_100%)]" />
       <span aria-hidden="true" className="absolute inset-0 bg-white/10 [clip-path:polygon(0_55%,45%_75%,30%_100%,0_100%)]" />
-      <span
-        aria-hidden="true"
-        className="absolute left-1/2 top-[78%] -translate-x-1/2 -translate-y-1/2 rotate-[-12deg] font-extrabold tracking-[0.3em] text-white/20"
-        style={{ fontSize: "5cqw" }}
-      >
-        SAMPLE
-      </span>
 
       {!back ? (
         <div className="absolute inset-0 px-[5.5cqw] py-[5cqw]">
@@ -93,7 +86,7 @@ function ChasCard({ data }) {
             <li>• Show this card at CHAS GP and dental clinics</li>
             <li>• Subsidies apply to common and chronic conditions</li>
           </ul>
-          <p className="font-semibold opacity-80">Sample card for the demo. Not valid for subsidies.</p>
+          <p className="font-semibold opacity-80">Issued {cardDate(data.issued)}</p>
         </div>
       )}
     </button>
@@ -106,10 +99,9 @@ export default function Chas() {
   if (!data) return <p className="text-muted">Loading…</p>;
   return (
     <>
-      <PageHeader title="CHAS and Healthier SG" subtitle="Sample data for the demo" />
+      <PageHeader title="CHAS and Healthier SG" />
       <ChasCard data={data} />
       <p className="text-center text-xs text-muted">Tap the card to flip it.</p>
-      <p className="text-xs text-muted">{data.note}</p>
 
       <Card title="Healthier SG">
         {data.healthier_sg.enrolled ? (
