@@ -98,17 +98,22 @@ function NavBar() {
           to={n.to}
           end={n.to === "/"}
           className={({ isActive }) =>
-            `relative flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
-              isActive ? "font-extrabold text-ink" : "font-medium text-[#5e6e6b]"
+            // Active: icon and label in the same deep gold (dark enough to read on white).
+            // Hover: a soft gold pill behind the icon, and the tab colours warm up.
+            `group relative flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs transition-colors ${
+              isActive ? "font-extrabold text-[#a06912]" : "font-medium text-[#5e6e6b] hover:text-[#a06912]"
             }`
           }
         >
           {({ isActive }) => (
             <>
-          {/* Active tab: bold gold icon (a deeper gold so it stays visible on white) */}
-          <span className="relative">
-            <Icon name={n.icon} strokeWidth={isActive ? 2.75 : 2} className={isActive ? "text-[#b97d17]" : ""} />
-            {n.to === "/services" && <Badge count={total} className="absolute -right-3 -top-2" />}
+          <span
+            className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-150 group-hover:-translate-y-0.5 ${
+              isActive ? "bg-[#fbf1df]" : "group-hover:bg-[#fbf1df]"
+            }`}
+          >
+            <Icon name={n.icon} strokeWidth={isActive ? 2.75 : 2} />
+            {n.to === "/services" && <Badge count={total} className="absolute -right-1 -top-2" />}
           </span>
           {n.label}
             </>
