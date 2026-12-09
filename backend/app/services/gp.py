@@ -1,12 +1,15 @@
 """The neighbourhood GP clinic's side of Carekaki.
 
-Seniors book the GP by talking to Ask Carekaki. The clinic sees its day as time slots with a
-limit per slot (so the waiting room never overflows), a short summary of each Carekaki patient
-who shares with the clinic, and a box to write the visit note. The note goes to the caregiver
-in English and to the senior in her own language.
+Seniors book the GP by talking to Ask Carekaki. The booking waits for the clinic: the GP accepts
+it, moves it to a free slot, or cancels it, and the senior (in her language) and her caregiver
+are told. The clinic sees its day as time slots with a limit per slot (so the waiting room never
+overflows), and a short summary of each Carekaki patient who shares with the clinic. After the
+visit the GP marks her seen, writes the note and adds papers (MC, memo...). The note goes to the
+caregiver in English and to the senior in her own language; the caregiver gets the note and papers
+only if she allows it.
 
-MOCK: bookings made by phone or at the counter are not in Carekaki. A fixed made-up count per
-slot stands in for them so the day looks like a real clinic's.
+MOCK: bookings made by phone or at the counter are not in Carekaki. Made-up patients with a fixed
+count per slot stand in for them so the day looks like a real clinic's.
 """
 from __future__ import annotations
 
@@ -14,11 +17,11 @@ from datetime import date, datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from ..models import Appointment, Medication, Message, ReminderEvent, Senior, VisitNote
+from ..models import Appointment, Medication, Message, ReminderEvent, Senior, VisitNote, VisitPaper
 from . import ai
 from .alerts import raise_alert
 from .clock import now
-from .family import senior_of
+from .family import caregiver_of, senior_of
 from .i18n import LANG_NAMES
 from .scheduler import queue_for_senior
 
@@ -42,17 +45,48 @@ def other_bookings(slot: datetime) -> int:
     return (slot.toordinal() * 3 + slot.hour * 5) % 4
 
 
+# MOCK: made-up walk-in and phone patients (synthetic names, no real people).
+_OTHER_NAMES = ["Tan Ah Kow", "Lim Bee Hoon", "Muthu Raman", "Nur Aisyah", "Wong Mei Ling", "Rajesh Kumar",
+                "Goh Siew Lan", "Ahmad Faizal", "Chua Kim Seng", "Priya Devi", "Ong Lay Hoon", "Hassan Ismail"]
+_OTHER_REASONS = ["Cough and fever", "Blood pressure review", "Follow-up", "Skin rash", "Back pain",
+                  "Diabetes review", "Flu jab", "Sore throat"]
+
+
+def other_patients(slot: datetime) -> list[dict]:
+    """MOCK: the phone and counter bookings for this hour, as made-up patients."""
+    seed = slot.toordinal() * 7 + slot.hour * 11
+    return [{"name": _OTHER_NAMES[(seed + i * 5) % len(_OTHER_NAMES)],
+             "age": 45 + (seed + i * 13) % 40,
+             "reason": _OTHER_REASONS[(seed + i * 3) % len(_OTHER_REASONS)],
+             "booked_by": "phone" if (seed + i) % 2 else "counter"}
+            for i in range(other_bookings(slot))]
+
+
 def _carekaki_bookings(session: Session, day: date) -> list[Appointment]:
+    """Carekaki bookings at this clinic that still hold a place (not cancelled)."""
     start = datetime.combine(day, time(0, 0))
     rows = session.exec(select(Appointment).where(Appointment.starts_at >= start,
                                                   Appointment.starts_at < start + timedelta(days=1))).all()
-    return [a for a in rows if is_gp(a.location)]
+    return [a for a in rows if is_gp(a.location) and a.clinic_status != "cancelled"]
 
 
-def is_full(session: Session, starts: datetime) -> bool:
+def is_full(session: Session, starts: datetime, ignore: int | None = None) -> bool:
     slot = starts.replace(minute=0, second=0, microsecond=0)
-    booked = sum(1 for a in _carekaki_bookings(session, slot.date()) if a.starts_at.hour == slot.hour)
+    booked = sum(1 for a in _carekaki_bookings(session, slot.date())
+                 if a.starts_at.hour == slot.hour and a.id != ignore)
     return booked + other_bookings(slot) >= CAPACITY
+
+
+def free_slots(session: Session, appointment: Appointment, count: int = 6) -> list[datetime]:
+    """The next open hours with a free place, after her current time (for "move to the next slot")."""
+    found, slot = [], appointment.starts_at.replace(minute=0, second=0, microsecond=0)
+    for _ in range(24 * 14):
+        slot += timedelta(hours=1)
+        if is_open(slot) and slot > now() and not is_full(session, slot, ignore=appointment.id):
+            found.append(slot)
+            if len(found) == count:
+                break
+    return found
 
 
 def day_schedule(session: Session, day: date) -> dict:
@@ -73,14 +107,25 @@ def day_schedule(session: Session, day: date) -> dict:
                     "age": senior.age if senior else None,
                     "reason": a.title,
                     "shared": _shares(senior),
+                    "status": status_of(a),
                     "seen": a.id in noted,
                 })
-            others = other_bookings(slot)
+            others = other_patients(slot)
+            booked = len(patients) + len(others)
             slots.append({"at": slot, "patients": patients, "others": others,
-                          "booked": len(patients) + others, "capacity": CAPACITY,
-                          "full": len(patients) + others >= CAPACITY})
+                          "booked": booked, "capacity": CAPACITY, "full": booked >= CAPACITY})
     return {"clinic": CLINIC, "doctor": DOCTOR, "date": day.isoformat(), "open": bool(hours), "slots": slots,
-            "carekaki_patients": len(bookings)}
+            "carekaki_patients": len(bookings),
+            "requests": sum(1 for a in bookings if status_of(a) == "requested")}
+
+
+def status_of(appointment: Appointment) -> str:
+    """Older GP bookings (made before the clinic could answer) count as accepted."""
+    return appointment.clinic_status or "accepted"
+
+
+def papers_to_caregiver(senior: Senior | None) -> bool:
+    return bool(senior) and senior.share_papers_with_caregiver is not False
 
 
 def _shares(senior: Senior | None) -> bool:
@@ -90,10 +135,18 @@ def _shares(senior: Senior | None) -> bool:
 def patient_summary(session: Session, appointment: Appointment) -> dict:
     """One screen the GP reads before she walks in. Only what Carekaki knows from home."""
     senior = senior_of(session, appointment.family_id)
+    caregiver = caregiver_of(session, appointment.family_id)
+    papers = session.exec(select(VisitPaper).where(VisitPaper.appointment_id == appointment.id)
+                          .order_by(VisitPaper.created_at)).all()
+    note = session.exec(select(VisitNote).where(VisitNote.appointment_id == appointment.id)).first()
     base = {"appointment_id": appointment.id, "at": appointment.starts_at, "reason": appointment.title,
             "name": senior.name if senior else "Patient", "age": senior.age if senior else None,
             "language": LANG_NAMES.get(senior.preferred_language, senior.preferred_language) if senior else "",
-            "shared": _shares(senior)}
+            "shared": _shares(senior), "status": status_of(appointment), "message": appointment.clinic_message,
+            "caregiver": caregiver.name if caregiver else None,
+            "papers_to_caregiver": bool(caregiver) and papers_to_caregiver(senior),
+            "papers": [_paper_out(p) for p in papers],
+            "note": {"text": note.text, "at": note.created_at} if note else None}
     if not base["shared"]:
         return base
 
@@ -122,25 +175,110 @@ def patient_summary(session: Session, appointment: Appointment) -> dict:
     }
 
 
-def write_note(session: Session, appointment: Appointment, text: str) -> VisitNote:
-    """Save the note, tell the caregiver in English and the senior in her language."""
+def unsent_papers(session: Session, appointment: Appointment) -> list[VisitPaper]:
+    return list(session.exec(select(VisitPaper).where(VisitPaper.appointment_id == appointment.id,
+                                                      VisitPaper.sent_at.is_(None))).all())
+
+
+def _paper_out(paper: VisitPaper) -> dict:
+    return {"id": paper.id, "kind": paper.kind, "filename": paper.filename, "mime_type": paper.mime_type,
+            "sent": paper.sent_at is not None, "to_caregiver": paper.to_caregiver,
+            "url": f"/visit-papers/{paper.id}/file"}
+
+
+def tell_family(session: Session, appointment: Appointment, english: str, kind: str = "clinic_booking",
+                caregiver_text: str | None = None, to_caregiver: bool = True) -> None:
+    """Tell her in her own language (Telegram voice note) and her caregiver in English. Caller commits."""
     senior = senior_of(session, appointment.family_id)
-    note = VisitNote(family_id=appointment.family_id, appointment_id=appointment.id,
-                     clinic=CLINIC, doctor=DOCTOR, text=text)
-    session.add(note)
-    who = senior.display_name if senior else "your family member"
-    raise_alert(session, appointment.family_id, "visit_note", f"{DOCTOR} saw {who} at {CLINIC}: {text}",
-                link="/appointments")
+    if to_caregiver:
+        raise_alert(session, appointment.family_id, kind, caregiver_text or english, link="/appointments")
     if senior:
         lang = senior.preferred_language
-        english = f"{DOCTOR}, {CLINIC}: {text}"
         try:
             spoken = english if lang == "en" else ai.translate(english, lang)
         except ai.AIError:
-            spoken = english  # better in English than not at all; Daniel has it too
+            spoken = english  # better in English than not at all; her caregiver has it too
         audio = queue_for_senior(session, appointment.family_id, spoken, lang)
         session.add(Message(family_id=appointment.family_id, direction="to_senior", original_text=spoken,
                             translated_text=english, language=lang, audio_path=audio))
+
+
+def _when(at: datetime) -> str:
+    return at.strftime("%a %d %b, %I:%M %p").replace(" 0", " ")
+
+
+def accept(session: Session, appointment: Appointment) -> Appointment:
+    appointment.clinic_status, appointment.clinic_message = "accepted", None
+    session.add(appointment)
+    tell_family(session, appointment, f"{CLINIC} accepted your visit on {_when(appointment.starts_at)}.",
+                caregiver_text=f"{CLINIC} accepted {_who(session, appointment)}'s visit on {_when(appointment.starts_at)}.")
+    session.commit()
+    session.refresh(appointment)
+    return appointment
+
+
+def move(session: Session, appointment: Appointment, starts: datetime, message: str = "") -> Appointment:
+    length = appointment.ends_at - appointment.starts_at
+    appointment.starts_at, appointment.ends_at = starts, starts + length
+    appointment.clinic_status, appointment.clinic_message = "moved", message or None
+    session.add(appointment)
+    why = f" {message}" if message else ""
+    tell_family(session, appointment, f"{CLINIC} moved your visit to {_when(starts)}.{why}",
+                caregiver_text=f"{CLINIC} moved {_who(session, appointment)}'s visit to {_when(starts)}.{why}")
+    session.commit()
+    session.refresh(appointment)
+    return appointment
+
+
+def cancel(session: Session, appointment: Appointment, reason: str) -> Appointment:
+    appointment.clinic_status, appointment.clinic_message = "cancelled", reason
+    session.add(appointment)
+    tell_family(session, appointment, f"{CLINIC} cancelled your visit on {_when(appointment.starts_at)}: {reason}",
+                caregiver_text=f"{CLINIC} cancelled {_who(session, appointment)}'s visit on "
+                               f"{_when(appointment.starts_at)}: {reason}")
+    session.commit()
+    session.refresh(appointment)
+    return appointment
+
+
+def mark_seen(session: Session, appointment: Appointment) -> Appointment:
+    appointment.clinic_status = "seen"
+    session.add(appointment)
+    session.commit()
+    session.refresh(appointment)
+    return appointment
+
+
+def _who(session: Session, appointment: Appointment) -> str:
+    senior = senior_of(session, appointment.family_id)
+    return senior.display_name if senior else "your family member"
+
+
+def write_note(session: Session, appointment: Appointment, text: str) -> tuple[VisitNote, list[str]]:
+    """Save the note and send the papers not sent yet. The senior gets the note in her language and
+    her papers. Her caregiver gets them (note in English) only if she allows it.
+    Returns the note and who it went to."""
+    senior = senior_of(session, appointment.family_id)
+    caregiver = caregiver_of(session, appointment.family_id)
+    to_caregiver = bool(caregiver) and papers_to_caregiver(senior)
+    papers = unsent_papers(session, appointment)
+    for paper in papers:
+        paper.sent_at, paper.to_caregiver = now(), to_caregiver
+        session.add(paper)
+    note = VisitNote(family_id=appointment.family_id, appointment_id=appointment.id,
+                     clinic=CLINIC, doctor=DOCTOR, text=text)
+    session.add(note)
+    if appointment.clinic_status != "seen":
+        appointment.clinic_status = "seen"
+        session.add(appointment)
+
+    kinds = ", ".join(p.kind for p in papers)
+    for_her = f" Papers: {kinds}. Open Carekaki to see them." if papers else ""
+    for_family = f" Papers: {kinds} (in Carekaki, Appointments)." if papers else ""
+    tell_family(session, appointment, f"{DOCTOR}, {CLINIC}: {text}{for_her}", kind="visit_note",
+                caregiver_text=f"{DOCTOR} saw {_who(session, appointment)} at {CLINIC}: {text}{for_family}",
+                to_caregiver=to_caregiver)
     session.commit()
     session.refresh(note)
-    return note
+    sent_to = ["patient"] + (["caregiver"] if to_caregiver else [])
+    return note, sent_to
