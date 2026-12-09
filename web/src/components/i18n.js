@@ -94,7 +94,26 @@ const S = {
 
   // Settings
   settings: { en: "Settings", zh: "设置", ms: "Tetapan", ta: "அமைப்புகள்" },
-  settingsSub: { en: "Language, text size, reminders", zh: "语言、字体大小、提醒", ms: "Bahasa, saiz teks, peringatan", ta: "மொழி, எழுத்து அளவு, நினைவூட்டல்கள்" },
+  settingsSub: { en: "Text size, reminders", zh: "字体大小、提醒", ms: "Saiz teks, peringatan", ta: "எழுத்து அளவு, நினைவூட்டல்கள்" },
+  prefLanguage: { en: "Preferred language", zh: "首选语言", ms: "Bahasa pilihan", ta: "விருப்ப மொழி" },
+  prefLanguageSub: {
+    en: "Changes the whole app, and your Telegram reminders where available.",
+    zh: "更改整个应用的语言，以及可用时的 Telegram 提醒语言。",
+    ms: "Menukar bahasa seluruh aplikasi, dan peringatan Telegram jika ada.",
+    ta: "முழு செயலியின் மொழியையும், கிடைக்கும் இடங்களில் Telegram நினைவூட்டல்களையும் மாற்றும்.",
+  },
+  reminderLangNote: {
+    en: "Telegram reminders can be in English, Mandarin, Malay or Tamil. Other languages keep reminders in {lang}.",
+    zh: "Telegram 提醒支持英文、中文、马来文或淡米尔文。其他语言的提醒将保持为{lang}。",
+    ms: "Peringatan Telegram boleh dalam Bahasa Inggeris, Mandarin, Melayu atau Tamil. Bahasa lain kekal dalam {lang}.",
+    ta: "Telegram நினைவூட்டல்கள் ஆங்கிலம், மாண்டரின், மலாய் அல்லது தமிழில் இருக்கலாம். பிற மொழிகளுக்கு நினைவூட்டல்கள் {lang} இல் தொடரும்.",
+  },
+  reminderVoice: { en: "Reminder voice notes", zh: "提醒语音", ms: "Nota suara peringatan", ta: "நினைவூட்டல் குரல் செய்திகள்" },
+  onTelegramIn: { en: "On Telegram, in {lang}", zh: "通过 Telegram，{lang}", ms: "Di Telegram, dalam {lang}", ta: "Telegram-இல், {lang} இல்" },
+  offWord: { en: "Off", zh: "已关闭", ms: "Dimatikan", ta: "நிறுத்தப்பட்டது" },
+  preferences: { en: "Preferences", zh: "偏好", ms: "Pilihan", ta: "விருப்பங்கள்" },
+  telegramReminders: { en: "Telegram voice-note reminders", zh: "Telegram 语音提醒", ms: "Peringatan nota suara Telegram", ta: "Telegram குரல் நினைவூட்டல்கள்" },
+  appReminders: { en: "In-app reminders", zh: "应用内提醒", ms: "Peringatan dalam aplikasi", ta: "செயலியில் நினைவூட்டல்கள்" },
   appLanguage: { en: "App language", zh: "应用语言", ms: "Bahasa aplikasi", ta: "செயலி மொழி" },
   textSize: { en: "Text size", zh: "字体大小", ms: "Saiz teks", ta: "எழுத்து அளவு" },
   size_normal: { en: "Normal", zh: "标准", ms: "Biasa", ta: "இயல்பு" },

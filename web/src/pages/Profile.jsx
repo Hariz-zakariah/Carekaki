@@ -1,7 +1,8 @@
 // Profile (design C: hero + quick edits).
 // - Big dark header with the person's name and "Verified with Singpass".
 // - Four quick-edit tiles: Mobile, Email, Telegram, Payment (tap to change).
-// - Preferences and care details from the app's own data (/today).
+// - Preferred language: the ONE place to change language (whole app + Telegram reminders where possible).
+// - Care details from the app's own data (/today).
 // - Personal particulars come from Singpass Myinfo, so they can't be edited here.
 // - Log out at the very bottom.
 // SYNTHETIC sample people. NRICs are masked on purpose and are not real.
@@ -12,9 +13,11 @@ import { ErrorNote, SectionTitle, useApi } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import { LogoArc } from "../components/Logo.jsx";
 import { Link } from "react-router-dom";
-import { useLang } from "../components/i18n.js";
+import { LANGUAGES, setLang, useLang } from "../components/i18n.js";
+import { api } from "../api.js";
 
-const LANGS = { zh: "Mandarin", ms: "Malay", ta: "Tamil", en: "English" };
+// Languages the Telegram bot can send reminders in.
+const REMINDER_LANGS = { en: "English", zh: "中文", ms: "Bahasa Melayu", ta: "தமிழ்" };
 
 const PEOPLE = {
   grandma: {
@@ -64,19 +67,21 @@ function useSaved(key, fallback) {
 }
 
 export default function Profile() {
-  const { data, error } = useApi("/today");
+  const { data, error, reload } = useApi("/today");
   const { phone } = useDemo();
   const person = PEOPLE[phone] || PEOPLE.grandma;
   const [contact, setContact] = useSaved(`carekaki-contact-${phone}`, person.contact);
   const [payments, setPayments] = useSaved(`carekaki-pay-${phone}`, person.payments);
   const [editing, setEditing] = useState(null);
-  const { t } = useLang();
+  const { lang, t } = useLang();
+  const [telegramOn] = useState(localStorage.getItem("carekaki-remind-telegram") !== "off");
 
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-muted">Loading…</p>;
   const { senior, caregiver } = data;
   const fullName = person.particulars[0][1];
-  const lang = LANGS[senior.preferred_language] || "English";
+  const reminderLang = REMINDER_LANGS[senior.preferred_language] || "English";
+  const appLang = LANGUAGES.find((l) => l.id === lang) || LANGUAGES[0];
 
   return (
     <>
@@ -120,12 +125,28 @@ export default function Profile() {
         </Link>
 
         <section className="space-y-2.5">
-          <SectionTitle>Preferences</SectionTitle>
+          <SectionTitle>{t("preferences")}</SectionTitle>
           <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_1px_3px_rgba(23,48,45,0.10)]">
-            <InfoRow icon="globe" label="Language" value={lang} />
-            <InfoRow icon="bell" label="Reminder voice notes" value={`On Telegram, in ${lang}`} last />
+            {/* The ONE place to choose a language: the whole app + Telegram reminders where possible */}
+            <button onClick={() => setEditing("language")} className="flex w-full items-center gap-3 border-b border-[#eef2f1] px-3.5 py-3 text-left">
+              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <Icon name="globe" size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-muted">{t("prefLanguage")}</span>
+                <span className="block text-base font-bold" data-no-translate>
+                  {appLang.name}
+                </span>
+              </span>
+              <Icon name="chevron" className="text-[#8a9a97]" />
+            </button>
+            <InfoRow
+              icon="bell"
+              label={t("reminderVoice")}
+              value={telegramOn ? t("onTelegramIn", { lang: reminderLang }) : t("offWord")}
+              last
+            />
           </div>
-          <p className="px-1 text-xs text-muted">Dialects (for example Hokkien) are not supported yet.</p>
         </section>
 
         <section className="space-y-2.5">
@@ -182,6 +203,23 @@ export default function Profile() {
           onClose={() => setEditing(null)}
         />
       )}
+      {editing === "language" && (
+        <LanguageSheet
+          current={lang}
+          reminderLang={reminderLang}
+          onPick={async (id) => {
+            setLang(id);
+            setEditing(null);
+            // Reminders follow too, if the bot can speak that language.
+            if (REMINDER_LANGS[id]) {
+              await api("/senior/language", { method: "POST", body: { language: id } }).catch(() => {});
+              reload();
+            }
+          }}
+          onClose={() => setEditing(null)}
+          t={t}
+        />
+      )}
       {editing === "payment" && (
         <EditPayment
           payments={payments}
@@ -191,6 +229,29 @@ export default function Profile() {
         />
       )}
     </>
+  );
+}
+
+function LanguageSheet({ current, reminderLang, onPick, onClose, t }) {
+  return (
+    <Sheet title={t("prefLanguage")} onClose={onClose}>
+      <p className="text-sm text-muted">{t("prefLanguageSub")}</p>
+      <div className="grid max-h-[50vh] grid-cols-2 gap-2.5 overflow-y-auto" role="radiogroup" data-no-translate>
+        {LANGUAGES.map((l) => (
+          <button
+            key={l.id}
+            role="radio"
+            aria-checked={current === l.id}
+            onClick={() => onPick(l.id)}
+            className={`min-h-15 rounded-2xl border-2 px-3.5 py-2 text-left ${current === l.id ? "border-[#e8a33d] bg-[#fbf1df]" : "border-line"}`}
+          >
+            <span className="block text-base font-extrabold leading-tight">{l.name}</span>
+            {l.en !== l.name && <span className="block text-xs font-semibold text-muted">{l.en}</span>}
+          </button>
+        ))}
+      </div>
+      <p className="rounded-xl bg-mist p-3 text-xs text-muted">{t("reminderLangNote", { lang: reminderLang })}</p>
+    </Sheet>
   );
 }
 

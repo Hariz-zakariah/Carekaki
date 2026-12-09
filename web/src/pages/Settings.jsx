@@ -1,10 +1,10 @@
-// Settings: app language, text size, and reminder switches.
-// Language and text size apply straight away and are saved on this phone.
-// MOCK: the reminder switches are saved on this phone only (they don't change the Telegram bot yet).
+// Settings: text size and reminder switches. (Language lives in Profile > Preferred language.)
+// Text size applies straight away and is saved on this phone.
+// MOCK: the reminder switches are saved on this phone only (they don't pause the Telegram bot yet).
 import { useState } from "react";
 import { PageHeader, SectionTitle } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
-import { LANGUAGES, TEXT_SIZES, setLang, setTextSize, useLang } from "../components/i18n.js";
+import { TEXT_SIZES, setTextSize, useLang } from "../components/i18n.js";
 
 function Toggle({ label, on, onChange, t }) {
   return (
@@ -32,9 +32,9 @@ function useSwitch(key) {
 }
 
 export default function Settings() {
-  const { lang, size, t } = useLang();
-  const [meds, setMeds] = useSwitch("carekaki-remind-meds");
-  const [appts, setAppts] = useSwitch("carekaki-remind-appts");
+  const { size, t } = useLang();
+  const [telegram, setTelegram] = useSwitch("carekaki-remind-telegram");
+  const [inApp, setInApp] = useSwitch("carekaki-remind-app");
   const card = "rounded-[20px] bg-white p-3 shadow-[0_1px_3px_rgba(23,48,45,0.10)]";
 
   return (
@@ -42,33 +42,6 @@ export default function Settings() {
       <PageHeader title={t("settings")} back="/profile" />
 
       <section className="space-y-2.5 pt-2">
-        <SectionTitle>{t("appLanguage")}</SectionTitle>
-        {/* Language names stay in their own language */}
-        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t("appLanguage")} data-no-translate>
-          {LANGUAGES.map((l) => {
-            const on = l.id === lang;
-            return (
-              <button
-                key={l.id}
-                role="radio"
-                aria-checked={on}
-                onClick={() => setLang(l.id)}
-                className={`flex min-h-16 items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2 text-left ${
-                  on ? "border-[#e8a33d] bg-[#fbf1df]" : "border-line bg-white"
-                }`}
-              >
-                <span className="min-w-0">
-                  <span className="block text-lg font-extrabold leading-tight">{l.name}</span>
-                  {l.en !== l.name && <span className="block text-xs font-semibold text-muted">{l.en}</span>}
-                </span>
-                {on && <Icon name="check" size={22} strokeWidth={2.8} className="flex-none text-[#a06912]" />}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="space-y-2.5">
         <SectionTitle>{t("textSize")}</SectionTitle>
         <div className={card}>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("textSize")}>
@@ -98,8 +71,8 @@ export default function Settings() {
       <section className="space-y-2.5">
         <SectionTitle>{t("reminders")}</SectionTitle>
         <div className={`${card} divide-y divide-[#eef2f1] px-3 py-1`}>
-          <Toggle label={t("medReminders")} on={meds} onChange={setMeds} t={t} />
-          <Toggle label={t("apptReminders")} on={appts} onChange={setAppts} t={t} />
+          <Toggle label={t("telegramReminders")} on={telegram} onChange={setTelegram} t={t} />
+          <Toggle label={t("appReminders")} on={inApp} onChange={setInApp} t={t} />
         </div>
       </section>
     </>
