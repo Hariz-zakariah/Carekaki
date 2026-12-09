@@ -1,5 +1,7 @@
 """Fixed bot phrases in each language. Ask a native speaker to check before the demo."""
 
+import re
+
 LANG_NAMES = {"zh": "Mandarin Chinese (Simplified)", "ms": "Malay", "ta": "Tamil", "en": "English"}
 GTTS_CODES = {"zh": "zh-CN", "ms": "ms", "ta": "ta", "en": "en"}
 
@@ -65,7 +67,7 @@ _PHRASES = {
 
 _DOSE_PHRASE = {
     "zh": "片",
-    "ms": "Biji",
+    "ms": "biji",
     "ta": "மாத்திரை",
     "en": "Tablet",
 }
@@ -78,5 +80,7 @@ def phrase(key: str, lang: str, **values: str) -> str:
     return templates.get(lang, templates["en"]).format(**values)
 
 def translate(lang: str, values: dict):
-    if values['dose']:
-        values["dose"].replace(_DOSE_PHRASE['en'], _DOSE_PHRASE[lang]) 
+    # Doses come from prescriptions as written ("1 tablet", "2 Tablets"), so match any case.
+    # English is left as written, so "2 tablets" does not become "2 Tablet".
+    if values["dose"] and lang in _DOSE_PHRASE and lang != "en":
+        values["dose"] = re.sub(r"tablets?", _DOSE_PHRASE[lang], values["dose"], flags=re.I) 
