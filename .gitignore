@@ -33,3 +33,8 @@ Thumbs.db
 
 # Claude Code local launch configs
 .claude/
+
+# start.sh logs
+backend.log
+web.log
+bot.log

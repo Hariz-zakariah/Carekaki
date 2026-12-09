@@ -96,3 +96,15 @@ def test_profiles_have_their_own_data(client):
     assert daniel["senior"]["name"] == "Daniel Tan"
     assert client.get("/chas", headers={"X-Profile": "daniel"}).json()["card"] == "CHAS Green"
     assert client.get("/clinics/suggest", headers={"X-Profile": "daniel"}).json()["usual"] == "Tampines Polyclinic"
+
+
+def test_hours_said_as_words_without_a_key():
+    from datetime import time
+
+    from app.services.assistant_rules import parse_time
+
+    assert parse_time("Saya nak jumpa doktor esok pukul sepuluh pagi") == time(10, 0)
+    assert parse_time("jam dua belas tengah hari") == time(12, 0)
+    assert parse_time("pukul tiga petang") == time(15, 0)
+    assert parse_time("book my GP at ten") == time(10, 0)
+    assert parse_time("someone at the clinic") is None
