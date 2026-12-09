@@ -63,7 +63,20 @@ _PHRASES = {
     },
 }
 
+_DOSE_PHRASE = {
+    "zh": "片",
+    "ms": "Biji",
+    "ta": "மாத்திரை",
+    "en": "Tablet",
+}
+
 
 def phrase(key: str, lang: str, **values: str) -> str:
     templates = _PHRASES[key]
+    if "dose" in values:
+        translate(lang, values)
     return templates.get(lang, templates["en"]).format(**values)
+
+def translate(lang: str, values: dict):
+    if values['dose']:
+        values["dose"].replace(_DOSE_PHRASE['en'], _DOSE_PHRASE[lang]) 
