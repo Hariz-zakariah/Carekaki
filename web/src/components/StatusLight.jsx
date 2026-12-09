@@ -3,6 +3,7 @@
 const STYLES = {
   allowed: ["bg-emerald-500", "Access allowed"],
   pending: ["bg-amber-400", "Request pending"],
+  invited: ["bg-amber-400", "Invited, waiting to accept"],
   rejected: ["bg-rose-600", "Request rejected"],
   none: ["bg-rose-600", "No access yet"],
 };
