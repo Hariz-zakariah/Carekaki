@@ -33,9 +33,6 @@ export default function Schemes() {
   return (
     <>
       <PageHeader title="Support you may qualify for" />
-      <p className="text-sm text-stone-500">
-        Based on fixed rules, not AI. Only the agency can decide. Amounts must be verified with AIC.
-      </p>
       <ErrorNote error={error} />
       {profile && (
         <Card title="Profile">
