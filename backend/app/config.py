@@ -27,6 +27,7 @@ class Settings:
     scheduler_enabled: bool
     upload_dir: Path
     audio_dir: Path
+    reminder_repeat_minutes: int = 15
 
     @property
     def effective_ai_provider(self) -> str:
@@ -53,4 +54,5 @@ def get_settings() -> Settings:
         scheduler_enabled=_env("SCHEDULER", "on").lower() == "on",
         upload_dir=upload_dir,
         audio_dir=audio_dir,
+        reminder_repeat_minutes=max(1, int(_env("REMINDER_REPEAT_MINUTES", "15") or 15)),
     )

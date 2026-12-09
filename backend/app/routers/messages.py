@@ -1,16 +1,19 @@
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlmodel import Session, select
 
 from ..db import get_session
-from ..models import Message
+from ..models import Message, OutboxMessage
 from ..schemas import ToSeniorIn
 from ..services import ai, speech
-from ..services.conversation import handle_senior_reply, send_to_senior
-from ..services.family import current_family, senior_by_chat, senior_of
+from ..services.conversation import handle_senior_reply, reply_from_text, send_to_senior
+from ..services.family import caregiver_by_chat, current_family, senior_by_chat, senior_of
 
 router = APIRouter(tags=["messages"])
+log = logging.getLogger("carekaki.messages")
+NO_WORDS = "(voice note with no clear words)"
 
 
 @router.get("/messages")
@@ -27,18 +30,29 @@ async def from_senior(
     session: Session = Depends(get_session),
 ):
     """Called by the Telegram bot with a voice note (or typed text) from the senior."""
+    caregiver = caregiver_by_chat(session, chat_id) if chat_id else None
+    if caregiver:  # the caregiver's alert chat: never count this as the senior's answer
+        session.add(OutboxMessage(chat_id=chat_id, text="This chat only receives alerts. "
+                                  "To message your family member, use the Carekaki dashboard."))
+        session.commit()
+        return {"ignored": "caregiver chat"}
     senior = senior_by_chat(session, chat_id) if chat_id else None
     if not senior:
         senior = senior_of(session, current_family(session).id)
     try:
         if audio is not None:
             data = await audio.read()
-            transcript = speech.transcribe(data, audio.content_type or "audio/ogg")
-            original, english, lang = transcript.original, transcript.english, transcript.language
+            try:
+                transcript = speech.transcribe(data, audio.content_type or "audio/ogg")
+                original, english, lang = transcript.original, transcript.english, transcript.language
+            except ai.AIError as err:
+                # Silence or noise: don't fail. Treat it as an unclear reply, so the bot asks again.
+                log.warning("voice note not understood, treating it as unclear: %s", err)
+                original, english, lang = "", "", senior.preferred_language
+            if not original.strip():
+                english = NO_WORDS
         elif text:
-            lang = senior.preferred_language
-            original = text
-            english = text if lang == "en" else ai.translate(text, "en")
+            return reply_from_text(session, senior.family_id, text, senior.preferred_language)
         else:
             raise HTTPException(400, "Send audio or text")
     except ai.AIError as err:

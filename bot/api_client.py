@@ -7,8 +7,8 @@ BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 _client = httpx.AsyncClient(base_url=BACKEND_URL, timeout=120)
 
 
-async def register(chat_id: int, name: str) -> dict:
-    r = await _client.post("/bot/register", json={"chat_id": chat_id, "name": name})
+async def register(chat_id: int, name: str, role: str = "senior") -> dict:
+    r = await _client.post("/bot/register", json={"chat_id": chat_id, "name": name, "role": role})
     r.raise_for_status()
     return r.json()
 

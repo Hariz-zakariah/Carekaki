@@ -8,9 +8,8 @@ from ..db import get_engine, get_session, reset_db
 from ..models import Medication, ReminderEvent
 from ..schemas import SimulateReplyIn
 from ..seed import seed_if_empty
-from ..services import ai
 from ..services.clock import now
-from ..services.conversation import handle_senior_reply
+from ..services.conversation import reply_from_text
 from ..services.family import current_family, senior_of
 from ..services.scheduler import send_reminder
 
@@ -45,9 +44,7 @@ def simulate_reply(body: SimulateReplyIn, session: Session = Depends(get_session
     """Pretend the senior replied (backup if Telegram or the microphone fails on stage)."""
     family = current_family(session)
     senior = senior_of(session, family.id)
-    lang = senior.preferred_language
-    english = body.text if lang == "en" else ai.translate(body.text, "en")
-    return handle_senior_reply(session, family.id, body.text, english, lang)
+    return reply_from_text(session, family.id, body.text, senior.preferred_language)
 
 
 @router.post("/reset")
@@ -61,15 +58,16 @@ def reset(session: Session = Depends(get_session)):
 
 @router.post("/time-travel-missed")
 def mark_latest_missed(session: Session = Depends(get_session)):
-    """Make the latest sent reminder look 61 minutes old, so the next tick flags it as missed."""
+    """Make the latest sent reminder slot look too old, so it is flagged as missed now."""
+    from ..services.scheduler import mark_missed, missed_after, slot_of
+
     event = session.exec(select(ReminderEvent).where(ReminderEvent.status == "sent")
                          .order_by(ReminderEvent.sent_at.desc())).first()
     if not event:
         raise HTTPException(400, "Send a reminder first")
-    event.sent_at = now() - timedelta(minutes=61)
-    session.add(event)
+    for item in slot_of(session, event, ["sent"]):
+        item.sent_at = now() - missed_after() - timedelta(minutes=1)
+        session.add(item)
     session.commit()
-    from ..services.scheduler import mark_missed
-
     mark_missed(session)
     return {"ok": True}

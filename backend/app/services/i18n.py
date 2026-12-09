@@ -10,6 +10,27 @@ _PHRASES = {
         "ta": "{who}, இப்போது மருந்து சாப்பிடும் நேரம்: {med}, {dose}. சாப்பிட்டீர்களா? குரலில் பதில் சொல்லுங்கள்.",
         "en": "{who}, it is time for your medicine: {med}, {dose}. Have you taken it? Please reply by voice.",
     },
+    # One message for every medicine due at the same time. {meds} = "Amlodipine 5mg 1 tab; Metformin ..."
+    "reminder_slot": {
+        "zh": "{who}，现在是吃药时间：{meds}。吃了吗？请用语音或文字回答。",
+        "ms": "{who}, sekarang masa makan ubat: {meds}. Sudah makan? Sila jawab dengan suara atau tulis.",
+        "ta": "{who}, இப்போது மருந்து சாப்பிடும் நேரம்: {meds}. சாப்பிட்டீர்களா? குரலிலோ எழுத்திலோ பதில் சொல்லுங்கள்.",
+        "en": "{who}, it is time for your medicine: {meds}. Have you taken it? Please reply by voice or text.",
+    },
+    # Repeat every REMINDER_REPEAT_MINUTES until she replies. {meds} = medicine names only.
+    "nudge": {
+        "zh": "{who}，吃药了吗？{meds}。请回答我。",
+        "ms": "{who}, sudah makan ubat? {meds}. Sila jawab ya.",
+        "ta": "{who}, மருந்து சாப்பிட்டீர்களா? {meds}. தயவுசெய்து பதில் சொல்லுங்கள்.",
+        "en": "{who}, have you taken your medicine? {meds}. Please reply.",
+    },
+    # The reply was unclear ("ok", "ah", a silent voice note): ask for a clear yes or no.
+    "ask_again": {
+        "zh": "{who}，你吃药了吗？请回答“吃了”或“还没”。",
+        "ms": "{who}, sudah makan ubat? Sila jawab \"sudah\" atau \"belum\".",
+        "ta": "{who}, மருந்து சாப்பிட்டீர்களா? \"சாப்பிட்டேன்\" அல்லது \"இல்லை\" என்று பதில் சொல்லுங்கள்.",
+        "en": "{who}, have you taken your medicine? Please answer \"yes\" or \"not yet\".",
+    },
     "doc_received": {
         "zh": "收到了！{caregiver}会帮你看一看。",
         "ms": "Terima kasih! {caregiver} akan semak dokumen ini.",

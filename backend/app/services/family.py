@@ -42,3 +42,7 @@ def caregiver_of(session: Session, family_id: int) -> Caregiver:
 
 def senior_by_chat(session: Session, chat_id: int) -> Senior | None:
     return session.exec(select(Senior).where(Senior.telegram_chat_id == chat_id)).first()
+
+
+def caregiver_by_chat(session: Session, chat_id: int) -> Caregiver | None:
+    return session.exec(select(Caregiver).where(Caregiver.telegram_chat_id == chat_id)).first()

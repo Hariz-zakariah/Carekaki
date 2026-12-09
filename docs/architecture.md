@@ -140,4 +140,5 @@ Interactive docs: http://localhost:8000/docs (always up to date).
 | `STT_PROVIDER` | `gemini` / `whisper` | whisper needs `pip install -r requirements-whisper.txt` |
 | `TTS_PROVIDER` | `gtts` / `prerecorded` / `off` | prerecorded uses `sample-data/demo-audio/` |
 | `SCHEDULER` | `on` / `off` | the every-minute reminder job |
+| `REMINDER_REPEAT_MINUTES` | number, default `15` | repeat an unanswered reminder this often, 3 times; missed after 4 × this (60 min) |
 | `DEMO_SENIOR_CHAT_ID` | Telegram chat id | optional: link Grandma at seed time |
