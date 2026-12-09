@@ -1,4 +1,4 @@
-// Home: HealthHub-style. Whose profile you are viewing, what needs attention,
+// Home: HealthHub-style. Always your own info: what needs attention,
 // the next medicine and the service tiles. "Ask Carekaki" floats on every page.
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -8,7 +8,6 @@ import { Icon } from "../components/icons.jsx";
 import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
 import { ACCOUNTS, setViewing, useDemo } from "../components/demoState.js";
-import StatusLight from "../components/StatusLight.jsx";
 import { Badge, useBadges } from "../components/badges.jsx";
 
 function greeting() {
@@ -44,8 +43,7 @@ export default function Home() {
   const [params] = useSearchParams();
   // Stage controls for the live demo (send a reminder now, fake a reply...). Only with ?demo=1 in the address.
   const demo = params.get("demo") === "1";
-  const [menu, setMenu] = useState(false);
-  const { phone, other, access, link, allowed, nickname, viewing, proxy } = useDemo();
+  const { phone, other, access, link, proxy } = useDemo();
   const { total } = useBadges();
   const bills = useApi("/bills", { poll: 8000 });
   const refills = useApi("/refills");
@@ -54,20 +52,13 @@ export default function Home() {
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-muted">Loading…</p>;
 
-  // Either account can look after the other. You see your own data ("Me"),
-  // or theirs once they've allowed you and you switched to them.
-  const show = viewing !== "senior" ? "own" : allowed ? "senior" : "locked";
+  // Home is always your own info. Someone you look after is opened from Family & Carers.
+  const show = "own";
   const userName = phone === "daniel" ? "Daniel" : "Aminah";
   const them = ACCOUNTS[other];
   const w = them.her ? { they: "she", them: "her" } : { they: "he", them: "him" };
-  const linkText = { pending: `Request sent, waiting for ${w.them}`, invited: `${w.they[0].toUpperCase()}${w.they.slice(1)} invited you. Tap to accept`, rejected: `${w.they[0].toUpperCase()}${w.they.slice(1)} declined your request` };
-  const pick = (v) => {
-    setViewing(v);
-    setMenu(false);
-  };
   const dismiss = (id) => api(`/alerts/${id}/read`, { method: "POST" }).then(reload);
   const next = data.reminders.find((r) => r.status === "scheduled" || r.status === "sent");
-  const viewingName = show === "own" ? "Me" : nickname;
 
   return (
     <>
@@ -85,56 +76,8 @@ export default function Home() {
             {greeting()}, {userName}
           </h1>
         </div>
-        <div className="relative">
-          <button
-            onClick={() => setMenu(!menu)}
-            aria-expanded={menu}
-            className="flex h-10 items-center gap-2 rounded-full bg-white/15 pl-1.5 pr-3.5 text-sm font-semibold"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-extrabold text-brand">
-              {viewingName[0]}
-            </span>
-            Viewing: {viewingName} ▾
-          </button>
-          {menu && (
-            <div className="absolute left-0 top-12 z-20 w-64 rounded-2xl bg-white text-ink shadow-lg [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">
-              <button onClick={() => pick("me")} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                Me ({userName})
-              </button>
-              {/* Like a friend request: they only become viewable once they accept. */}
-              {link === "allowed" ? (
-                <button onClick={() => pick("senior")} className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                  {nickname} ({them.name})
-                  <StatusLight status="allowed" />
-                </button>
-              ) : link !== "none" ? (
-                <Link to="/family" className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm text-muted">
-                  <span>
-                    {nickname} ({them.name})
-                    <span className="block text-xs">{linkText[link]}</span>
-                  </span>
-                  <StatusLight status={link} />
-                </Link>
-              ) : null}
-              <Link to="/family" className="block border-t border-mist px-4 py-3 text-sm font-bold text-brand">
-                + Add someone you care for
-              </Link>
-            </div>
-          )}
-        </div>
       </header>
 
-      {show === "locked" && (
-        <div className="space-y-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
-          <p className="flex items-center gap-2 font-bold">
-            <StatusLight status={link} />
-            {nickname} hasn't given you access
-          </p>
-          <Link to="/family" className="inline-flex h-11 items-center rounded-full bg-brand px-5 font-bold text-white">
-            Open Family & Carers
-          </Link>
-        </div>
-      )}
       {(show === "own" || show === "senior") && (
         <>
           <section className="space-y-2.5">

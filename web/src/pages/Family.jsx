@@ -23,7 +23,6 @@ import {
   removePerson,
   requestAccess,
   resetAccess,
-  setViewing,
   useDemo,
 } from "../components/demoState.js";
 
@@ -132,10 +131,8 @@ function Circle({ onAdd, onInvite }) {
     allowRequest(r.id);
     if (assistant.guide) assistant.finish(`Done. ${r.name} can now see your info. You can remove this at any time.`);
   };
-  const viewThem = () => {
-    setViewing("senior");
-    navigate("/");
-  };
+  // Open their page: only the services they share with you.
+  const viewThem = () => navigate("/caring");
 
   return (
     <>
@@ -271,7 +268,10 @@ function Circle({ onAdd, onInvite }) {
 
         {underCare.map((status) => (
           <div key="them" className={`rounded-2xl bg-white p-4 ${shadow}`}>
-            <div className="flex items-center gap-3">
+            <div
+              className={`flex items-center gap-3 ${status === "allowed" ? "cursor-pointer" : ""}`}
+              onClick={status === "allowed" ? viewThem : undefined}
+            >
               <Avatar letter={nickname[0]} size="h-14 w-14" />
               <div className="flex-1">
                 <p className="flex items-center gap-2 text-[19px] font-extrabold">
@@ -283,11 +283,12 @@ function Circle({ onAdd, onInvite }) {
                 {status === "invited" && <p className="text-sm font-bold text-amber-700">New invite from {w.them}</p>}
                 {status === "rejected" && <p className="text-sm font-bold text-rose-700">{w.they[0].toUpperCase() + w.they.slice(1)} declined</p>}
               </div>
+              {status === "allowed" && <Icon name="chevron" />}
             </div>
             <div className="mt-3">
               {status === "allowed" ? (
                 <Button className="h-12 w-full text-base" onClick={viewThem}>
-                  View {w.their} health info
+                  Open {w.their} health services
                 </Button>
               ) : status === "invited" ? (
                 <div className="space-y-3">

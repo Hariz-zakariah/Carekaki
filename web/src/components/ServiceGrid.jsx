@@ -5,7 +5,8 @@ import { useAssistant } from "./assistant.jsx";
 import { useDemo } from "./demoState.js";
 import { Badge, useBadges } from "./badges.jsx";
 
-export default function ServiceGrid({ all = false }) {
+// items: a custom list (e.g. the services shared with a caregiver).
+export default function ServiceGrid({ all = false, items }) {
   const assistant = useAssistant();
   const { proxy, nickname } = useDemo();
   const { counts } = useBadges();
@@ -20,7 +21,7 @@ export default function ServiceGrid({ all = false }) {
   );
   return (
     <div className="grid grid-cols-4 gap-x-2 gap-y-4">
-      {(all ? SERVICES : HOME_SERVICES).map((s) =>
+      {(items || (all ? SERVICES : HOME_SERVICES)).map((s) =>
         proxy && s.ownerOnly ? (
           <div
             key={s.label}

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import Medicines from "./pages/Today.jsx";
 import CalendarPage from "./pages/Calendar.jsx";
@@ -16,11 +16,12 @@ import Payments from "./pages/Payments.jsx";
 import Refill from "./pages/Refill.jsx";
 import HealthRecords from "./pages/HealthRecords.jsx";
 import Chas from "./pages/Chas.jsx";
+import CareFor from "./pages/CareFor.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import { AssistantProvider } from "./components/assistant.jsx";
-import { OWNER_ONLY, loggedIn, useDemo } from "./components/demoState.js";
-import { LockedNotice, OwnerOnlyNotice } from "./components/ViewingBar.jsx";
+import { loggedIn, setViewing, useDemo } from "./components/demoState.js";
+import { isCarePath } from "./components/services.js";
 import { Icon } from "./components/icons.jsx";
 import { Badge, useBadges } from "./components/badges.jsx";
 
@@ -34,10 +35,14 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(
     sessionStorage.getItem("carekaki-unlocked") === "1" || localStorage.getItem("carekaki-lock") === "off"
   );
-  const { subject, phone, viewing, access, proxy } = useDemo();
+  const { subject, viewing } = useDemo();
   const { pathname } = useLocation();
-  // Picked someone in "Viewing" who hasn't allowed it: show why, not your own data.
-  const waiting = viewing === "senior" && !proxy;
+  // Looking after someone only lasts while you're on the pages shared with you.
+  // Going to Home, Services, Profile, Payments... takes you back to your own info.
+  const leaving = viewing === "senior" && !isCarePath(pathname);
+  useEffect(() => {
+    if (leaving) setViewing("me");
+  }, [leaving]);
   const unlock = () => {
     sessionStorage.setItem("carekaki-unlocked", "1");
     setUnlocked(true);
@@ -47,13 +52,10 @@ export default function App() {
   return (
     <AssistantProvider>
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-mist">
-        {/* key: switching phone or "Viewing" reloads every page with the right person's data */}
+        <CaringBar />
+        {/* key: switching whose info we show reloads every page with the right person's data */}
         <main key={subject} className="flex-1 space-y-4 p-4 pb-40">
-          {waiting && pathname !== "/" && !["/profile", "/family", "/services"].includes(pathname) ? (
-            <LockedNotice />
-          ) : proxy && OWNER_ONLY.includes(pathname) ? (
-            <OwnerOnlyNotice />
-          ) : (
+          {leaving ? null : (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/medicines" element={<Medicines />} />
@@ -71,6 +73,7 @@ export default function App() {
             <Route path="/refill" element={<Refill />} />
             <Route path="/health-records" element={<HealthRecords />} />
             <Route path="/chas" element={<Chas />} />
+            <Route path="/caring" element={<CareFor />} />
           </Routes>
           )}
         </main>
@@ -81,6 +84,36 @@ export default function App() {
   );
 }
 
+
+// Slim bar at the very top while you're looking after someone, so it's always clear whose info this is.
+function CaringBar() {
+  const { proxy, nickname } = useDemo();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (!proxy) return null;
+  return (
+    <div className="sticky top-0 z-30 flex items-center gap-2 bg-amber-100 px-4 py-2 text-sm text-amber-950">
+      <span className="h-2.5 w-2.5 flex-none rounded-full bg-emerald-500" />
+      <span className="flex-1">
+        Caring for <b>{nickname}</b>
+        {pathname !== "/caring" && (
+          <Link to="/caring" className="ml-2 font-semibold underline">
+            Their services
+          </Link>
+        )}
+      </span>
+      <button
+        onClick={() => {
+          setViewing("me");
+          navigate("/family");
+        }}
+        className="h-8 rounded-full bg-white px-3 font-bold"
+      >
+        Done
+      </button>
+    </div>
+  );
+}
 
 // Bottom bar. Services shows how many things are waiting (bills, requests, medicine times...).
 function NavBar() {

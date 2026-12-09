@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDemo } from "./demoState.js";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { Icon } from "./icons.jsx";
@@ -88,7 +89,10 @@ export function useApi(path, { poll } = {}) {
 }
 
 // White bar at the top of inner pages, with an optional back link.
-export function PageHeader({ title, subtitle, back = "/services" }) {
+export function PageHeader({ title, subtitle, back }) {
+  // Looking after someone: back goes to their page, not your own Services.
+  const { proxy } = useDemo();
+  back = back === undefined ? (proxy ? "/caring" : "/services") : back;
   return (
     <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
       {back && (

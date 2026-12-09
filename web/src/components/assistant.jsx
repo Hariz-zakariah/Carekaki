@@ -285,7 +285,7 @@ export function AssistantProvider({ children }) {
 
   const startFamily = () => {
     const { access, link, nickname, proxy } = getDemo();
-    if (proxy) return say(`Only ${nickname} can choose who sees their info. Switch to your own info on Home to manage yours.`);
+    if (proxy) return say(`Only ${nickname} can choose who sees their info. Tap Done at the top to go back to your own info.`);
     if (link === "invited") {
       say(`${nickname} invited you to be their caregiver. You can accept it on this page.`);
       runGuide("Family & Carers", [{ label: "Opening Family & Carers", go: "/family", pause: 1500 }]);
@@ -313,7 +313,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startPay = async () => {
-    if (getDemo().proxy) return say(`Bills can only be paid from ${getDemo().nickname}'s own account. Switch to your own info on Home to pay yours.`);
+    if (getDemo().proxy) return say(`Bills can only be paid from ${getDemo().nickname}'s own account. Tap Done at the top to go back and pay your own.`);
     const res = await api("/bills");
     const due = res.bills.filter((b) => b.status === "due");
     if (!due.length) return say("There are no bills to pay. Everything is paid.");
@@ -441,7 +441,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startChas = async () => {
-    if (getDemo().proxy) return say(`${getDemo().nickname}'s CHAS card shows their NRIC, so only they can open it in their own account. Switch to your own info on Home to see yours.`);
+    if (getDemo().proxy) return say(`${getDemo().nickname}'s CHAS card shows their NRIC, so only they can open it in their own account. Tap Done at the top to go back to your own.`);
     const c = await api("/chas");
     say(
       `This sample profile has a ${c.card} card, valid until ${fmtDay(c.valid_until)}, and ${c.pioneer_or_merdeka} benefits. ` +
