@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import Medicines from "./pages/Today.jsx";
 import CalendarPage from "./pages/Calendar.jsx";
@@ -16,14 +16,17 @@ import Payments from "./pages/Payments.jsx";
 import Refill from "./pages/Refill.jsx";
 import HealthRecords from "./pages/HealthRecords.jsx";
 import Chas from "./pages/Chas.jsx";
+import CareFor from "./pages/CareFor.jsx";
 import LockScreen from "./components/LockScreen.jsx";
+import LoginScreen from "./components/LoginScreen.jsx";
 import { AssistantProvider } from "./components/assistant.jsx";
+import { loggedIn, setViewing, useDemo } from "./components/demoState.js";
+import { isCarePath } from "./components/services.js";
 import { Icon } from "./components/icons.jsx";
+import { Badge, useBadges } from "./components/badges.jsx";
 
 const NAV = [
   { to: "/", label: "Home", icon: "home" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/health-records", label: "Records", icon: "records" },
   { to: "/services", label: "Services", icon: "services" },
   { to: "/profile", label: "Profile", icon: "profile" },
 ];
@@ -32,15 +35,26 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(
     sessionStorage.getItem("carekaki-unlocked") === "1" || localStorage.getItem("carekaki-lock") === "off"
   );
+  const { subject, viewing } = useDemo();
+  const { pathname } = useLocation();
+  // Looking after someone only lasts while you're on the pages shared with you.
+  // Going to Home, Services, Profile, Payments... takes you back to your own info.
+  const leaving = viewing === "senior" && !isCarePath(pathname);
+  useEffect(() => {
+    if (leaving) setViewing("me");
+  }, [leaving]);
   const unlock = () => {
     sessionStorage.setItem("carekaki-unlocked", "1");
     setUnlocked(true);
   };
+  if (!loggedIn()) return <LoginScreen onLogin={() => setUnlocked(true)} />;
   if (!unlocked) return <LockScreen onUnlock={unlock} />;
   return (
     <AssistantProvider>
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-mist">
-        <main className="flex-1 space-y-4 p-4 pb-40">
+        {/* key: switching whose info we show reloads every page with the right person's data */}
+        <main key={subject} className="flex-1 space-y-4 p-4 pb-40">
+          {leaving ? null : (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/medicines" element={<Medicines />} />
@@ -58,30 +72,54 @@ export default function App() {
             <Route path="/refill" element={<Refill />} />
             <Route path="/health-records" element={<HealthRecords />} />
             <Route path="/chas" element={<Chas />} />
+            <Route path="/caring" element={<CareFor />} />
           </Routes>
+          )}
         </main>
 
-        <nav
-          aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
-        >
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              end={n.to === "/"}
-              className={({ isActive }) =>
-                `flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
-                  isActive ? "font-bold text-brand" : "font-medium text-[#5e6e6b]"
-                }`
-              }
-            >
-              <Icon name={n.icon} />
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+        <NavBar />
       </div>
     </AssistantProvider>
+  );
+}
+
+
+// Bottom bar. Services shows how many things are waiting (bills, requests, medicine times...).
+function NavBar() {
+  const { total } = useBadges();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+    >
+      {NAV.map((n) => (
+        <NavLink
+          key={n.to}
+          to={n.to}
+          end={n.to === "/"}
+          className={({ isActive }) =>
+            // Active: icon and label in the same deep gold (dark enough to read on white).
+            // Hover: a soft gold pill behind the icon, and the tab colours warm up.
+            `group relative flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs transition-colors ${
+              isActive ? "font-extrabold text-[#a06912]" : "font-medium text-[#5e6e6b] hover:text-[#a06912]"
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+          <span
+            className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-150 group-hover:-translate-y-0.5 ${
+              isActive ? "bg-[#fbf1df]" : "group-hover:bg-[#fbf1df]"
+            }`}
+          >
+            <Icon name={n.icon} strokeWidth={isActive ? 2.75 : 2} />
+            {n.to === "/services" && <Badge count={total} className="absolute -right-1 -top-2" />}
+          </span>
+          {n.label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

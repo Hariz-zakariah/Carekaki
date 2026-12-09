@@ -2,6 +2,10 @@
 
 Rule: every number in the pitch must be in this table with its source and year.
 Member C checks each link before Day 4 and fills in "Checked".
+Checked - https://www.aic.sg/financial-assistance/home-caregiving-grant
+Needs second opinion https://www.aic.sg/financial-assistance/caregivers-training-grant
+Checked - https://www.aic.sg/Financial-Assistance/Seniors-Mobility-and-Enabling-Fund---Mobility-and-Assistive-Devices
+Checked - https://www.mom.gov.sg/passes-and-permits/work-permit-for-foreign-domestic-worker/foreign-domestic-worker-levy/levy-concession
 
 | # | Statistic | Source | Year | Link | Checked |
 |---|---|---|---|---|---|

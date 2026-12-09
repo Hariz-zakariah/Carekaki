@@ -1,4 +1,4 @@
-// Home: HealthHub-style. Whose profile you are viewing, what needs attention,
+// Home: HealthHub-style. Always your own info: what needs attention,
 // the next medicine and the service tiles. "Ask Carekaki" floats on every page.
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -7,7 +7,9 @@ import { ErrorNote, useApi } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
-import { danielAllowed, danielRequested, requestAccess, setPhone, useDemo } from "../components/demoState.js";
+import { ACCOUNTS, setViewing, useDemo } from "../components/demoState.js";
+import { Badge, useBadges } from "../components/badges.jsx";
+import { Logo, LogoArc } from "../components/Logo.jsx";
 
 function greeting() {
   const h = new Date().getHours();
@@ -40,10 +42,10 @@ const pill = "flex h-9 items-center rounded-full bg-ink px-3.5 text-[13px] font-
 export default function Home() {
   const { data, error, reload } = useApi("/today", { poll: 5000 });
   const [params] = useSearchParams();
-  const demo = params.get("demo") === "1" || localStorage.getItem("carekaki-demo") === "1";
-  const [viewing, setViewing] = useState(localStorage.getItem("carekaki-viewing") || "senior");
-  const [menu, setMenu] = useState(false);
-  const { phone, access } = useDemo();
+  // Stage controls for the live demo (send a reminder now, fake a reply...). Only with ?demo=1 in the address.
+  const demo = params.get("demo") === "1";
+  const { phone, other, access, link, proxy } = useDemo();
+  const { total } = useBadges();
   const bills = useApi("/bills", { poll: 8000 });
   const refills = useApi("/refills");
   const appts = useApi("/appointments/upcoming", { poll: 8000 });
@@ -51,98 +53,47 @@ export default function Home() {
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-muted">Loading…</p>;
 
-  const { senior, caregiver } = data;
-  const isGrandma = phone !== "daniel";
-  const allowed = danielAllowed(access);
-  // On Grandma's phone she sees her own info. On Daniel's phone he sees hers only once she allowed it.
-  const show = isGrandma ? "own" : viewing === "senior" && allowed ? "senior" : viewing === "senior" ? "locked" : "me";
-  const userName = isGrandma ? senior.name.split(" ").slice(-1)[0] : caregiver.name;
-  const pick = (v) => {
-    localStorage.setItem("carekaki-viewing", v);
-    setViewing(v);
-    setMenu(false);
-  };
+  // Home is always your own info. Someone you look after is opened from Family & Carers.
+  const show = "own";
+  const userName = phone === "daniel" ? "Daniel" : "Aminah";
+  const them = ACCOUNTS[other];
+  const w = them.her ? { they: "she", them: "her" } : { they: "he", them: "him" };
   const dismiss = (id) => api(`/alerts/${id}/read`, { method: "POST" }).then(reload);
   const next = data.reminders.find((r) => r.status === "scheduled" || r.status === "sent");
-  const viewingName = show === "own" || show === "me" ? "Me" : senior.display_name;
 
   return (
     <>
-      <header className="-mx-4 -mt-4 space-y-3 bg-brand px-5 pb-5 pt-5 text-white">
-        <div className="flex items-center justify-between">
-          <span className="text-xl font-extrabold">Carekaki</span>
-          {demo && (
-            <button
-              onClick={() => setPhone(isGrandma ? "daniel" : "grandma")}
-              className="ml-auto mr-2 h-9 rounded-full border border-white/50 px-3 text-xs font-bold"
-            >
-              Demo: {isGrandma ? "Grandma's" : "Daniel's"} phone ⇄
-            </button>
-          )}
-          <Link to="/" aria-label="Notifications" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+      <header className="bg-night relative -mx-4 -mt-4 space-y-4 overflow-hidden rounded-b-[28px] px-5 pb-7 pt-5 text-white">
+        <LogoArc size={340} className="-right-28 -top-16" />
+        <div className="relative flex items-center justify-between">
+          <Logo size={34} onDark />
+          <Link to="/services" aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
             <Icon name="bell" size={22} />
+            <Badge count={total} className="absolute -right-1 -top-1" />
           </Link>
         </div>
-        <div>
-          <p className="text-sm opacity-90">{fmtDay(data.date)}</p>
-          <h1 className="text-2xl font-extrabold">
+        <div className="relative">
+          <p className="text-sm font-semibold text-gold">{fmtDay(data.date)}</p>
+          <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight">
             {greeting()}, {userName}
           </h1>
         </div>
-        {!isGrandma && <div className="relative">
-          <button
-            onClick={() => setMenu(!menu)}
-            aria-expanded={menu}
-            className="flex h-10 items-center gap-2 rounded-full bg-white/15 pl-1.5 pr-3.5 text-sm font-semibold"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-extrabold text-brand">
-              {viewingName[0]}
-            </span>
-            Viewing: {viewingName} ▾
-          </button>
-          {menu && (
-            <div className="absolute left-0 top-12 z-20 w-64 overflow-hidden rounded-2xl bg-white text-ink shadow-lg">
-              <button onClick={() => pick("me")} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                Me ({caregiver.name})
-              </button>
-              <button onClick={() => pick("senior")} className="block w-full border-t border-mist px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                {senior.display_name} ({senior.name}) · {allowed ? "you have access" : "no access yet"}
-              </button>
-              <Link to="/family" className="block border-t border-mist px-4 py-3 text-sm font-bold text-brand">
-                + Add someone you care for
-              </Link>
-            </div>
-          )}
-        </div>}
       </header>
 
-      {show === "me" && (
-        <div className="rounded-2xl bg-white p-4 text-sm text-muted shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
-          Your own records will show here. Switch to {senior.display_name} at the top to see her medicines and alerts.
-        </div>
-      )}
-      {show === "locked" && (
-        <div className="space-y-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
-          <p className="font-bold">{senior.display_name} hasn't given you access yet</p>
-          <p className="text-sm text-muted">
-            {danielRequested(access)
-              ? "Your request is waiting. She will see it in her Carekaki app and can tap Allow."
-              : "Ask her for access. She approves it with one tap in her own app."}
-          </p>
-          {!danielRequested(access) && (
-            <button onClick={requestAccess} className="h-11 rounded-full bg-brand px-5 font-bold text-white">
-              Ask for access
-            </button>
-          )}
-        </div>
-      )}
       {(show === "own" || show === "senior") && (
         <>
           <section className="space-y-2.5">
             <h2 className="font-bold">Needing your attention</h2>
-            {isGrandma &&
+            {link === "invited" && (
+              <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Family & Carers">
+                <Link to="/family" className={pill}>
+                  Review
+                </Link>
+              </AttentionRow>
+            )}
+            {!proxy &&
               access.requests.map((r) => (
-                <AttentionRow key={`r${r.id}`} icon="family" tone="info" title={`${r.name} wants access`} sub="To view your health info">
+                <AttentionRow key={`r${r.id}`} icon="family" tone="info" title={`${r.name} wants to be your caregiver`} sub="To help with your health info">
                   <Link to="/family" className={pill}>
                     Review
                   </Link>
@@ -158,7 +109,7 @@ export default function Home() {
                   </Link>
                 </AttentionRow>
               ))}
-            {bills.data?.total_due > 0 && (
+            {bills.data?.total_due > 0 && !proxy && (
               <AttentionRow icon="card" tone="warn" title={`$${bills.data.total_due.toFixed(2)} in bills to pay`} sub="From polyclinic and hospital visits">
                 <Link to="/payments" className={pill}>
                   Pay
@@ -175,10 +126,10 @@ export default function Home() {
                   </Link>
                 </AttentionRow>
               ))}
-            {(isGrandma ? access.requests.length : data.alerts.length) === 0 && data.drafts_to_review.length === 0 && !bills.data?.total_due && (
+            {(proxy ? data.alerts.length : access.requests.length + (link === "invited" ? 1 : 0)) === 0 && data.drafts_to_review.length === 0 && (proxy || !bills.data?.total_due) && (
               <p className="text-sm text-muted">All good. Nothing needs you right now.</p>
             )}
-            {!isGrandma && data.alerts.map((a) => (
+            {show === "senior" && data.alerts.map((a) => (
               <AttentionRow
                 key={a.id}
                 icon={a.emergency ? "alert" : a.kind === "new_document" ? "records" : "alert"}
@@ -227,7 +178,7 @@ export default function Home() {
 
           {data.next_appointment && (
             <Link
-              to="/calendar"
+              to="/appointments"
               className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,48,45,0.08)]"
             >
               <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand">

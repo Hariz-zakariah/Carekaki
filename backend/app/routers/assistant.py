@@ -10,9 +10,10 @@ from ..db import get_session
 from ..models import Appointment
 from ..schemas import AssistantIn, SlotCheckIn
 from ..services import ai
+from ..services import clinics
 from ..services.assistant_rules import check_slot, rules_parse
 from ..services.clock import now
-from ..services.family import current_family
+from ..services.family import current_family, current_profile
 
 router = APIRouter(tags=["assistant"])
 log = logging.getLogger("carekaki.assistant")
@@ -55,3 +56,12 @@ def check(body: SlotCheckIn, session: Session = Depends(get_session)):
         if a.id != body.ignore_id
     ]
     return check_slot(body.location or "The clinic", starts, booked, now())
+
+
+@router.get("/clinics/suggest")
+def suggest_clinics(lat: float | None = None, lng: float | None = None, prefer: str = "", session: Session = Depends(get_session)):
+    """Clinics to suggest when booking: most visited and nearest. lat/lng from the phone if shared."""
+    family = current_family(session)
+    locations = [a.location for a in session.exec(select(Appointment).where(Appointment.family_id == family.id)).all()]
+    here = (lat, lng) if lat is not None and lng is not None else None
+    return clinics.suggest(locations, here, prefer if prefer in ("nearest", "usual") else "", current_profile())

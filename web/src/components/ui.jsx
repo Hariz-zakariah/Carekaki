@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDemo } from "./demoState.js";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { Icon } from "./icons.jsx";
@@ -88,7 +89,11 @@ export function useApi(path, { poll } = {}) {
 }
 
 // White bar at the top of inner pages, with an optional back link.
-export function PageHeader({ title, subtitle, back = "/" }) {
+export function PageHeader({ title, subtitle, back }) {
+  // Looking after someone: back goes to their page, not your own Services.
+  const { proxy } = useDemo();
+  // (Pages that say back="/services" mean "the services list", which for them is their page.)
+  if (back === undefined || back === "/services") back = proxy ? "/caring" : "/services";
   return (
     <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
       {back && (
@@ -101,5 +106,16 @@ export function PageHeader({ title, subtitle, back = "/" }) {
         {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
       </div>
     </header>
+  );
+}
+
+// Section title with a small gold bar (Grand evening touch).
+export function SectionTitle({ children, right }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="h-4 w-1 rounded-full bg-[#e8a33d]" aria-hidden="true" />
+      <h2 className="flex-1 text-[17px] font-extrabold">{children}</h2>
+      {right}
+    </div>
   );
 }
