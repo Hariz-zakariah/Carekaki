@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, fmtDay, fmtTime } from "../api.js";
-import { ErrorNote, SectionTitle, useApi } from "../components/ui.jsx";
+import { ErrorNote, useApi } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
@@ -74,35 +74,16 @@ export default function Home() {
         </div>
         <div className="relative">
           <p className="text-sm font-semibold text-gold">{fmtDay(data.date)}</p>
-          <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight">
             {greeting()}, {userName}
           </h1>
         </div>
-        {/* Next medicine lives in the header: the most important thing gets the grand spot. */}
-        {next && (
-          <Link
-            to="/medicines"
-            className="relative flex items-center gap-3 rounded-[20px] border border-white/15 bg-white/[0.08] p-3.5 text-white"
-          >
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-gold text-ink">
-              <Icon name="pill" size={22} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase text-gold">Next medicine · {fmtTime(next.scheduled_at)}</p>
-              <p className="text-[17px] font-extrabold">
-                {next.medication} {next.strength}
-              </p>
-              <p className="text-[13px] text-night-text">{[next.dose_text, next.food].filter(Boolean).join(", ")}</p>
-            </div>
-            <Icon name="chevron" className="text-night-text" />
-          </Link>
-        )}
       </header>
 
       {(show === "own" || show === "senior") && (
         <>
           <section className="space-y-2.5">
-            <SectionTitle>Needing your attention</SectionTitle>
+            <h2 className="font-bold">Needing your attention</h2>
             {link === "invited" && (
               <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Family & Carers">
                 <Link to="/family" className={pill}>
@@ -179,6 +160,22 @@ export default function Home() {
             ))}
           </section>
 
+          {next && (
+            <Link
+              to="/medicines"
+              className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,48,45,0.08)]"
+            >
+              <div className="flex-1">
+                <p className="text-xs font-bold uppercase text-brand">Next medicine · {fmtTime(next.scheduled_at)}</p>
+                <p className="text-[17px] font-extrabold">
+                  {next.medication} {next.strength}
+                </p>
+                <p className="text-[13px] text-muted">{[next.dose_text, next.food].filter(Boolean).join(", ")}</p>
+              </div>
+              <Icon name="chevron" className="text-[#8a9a97]" />
+            </Link>
+          )}
+
           {data.next_appointment && (
             <Link
               to="/appointments"
@@ -200,7 +197,7 @@ export default function Home() {
       )}
 
       <section className="space-y-3">
-        <SectionTitle right={<Link to="/services" className="text-[13px] font-extrabold text-brand">See all</Link>}>Services</SectionTitle>
+        <h2 className="font-bold">Services</h2>
         <ServiceGrid />
       </section>
 

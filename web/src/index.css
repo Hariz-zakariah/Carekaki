@@ -10,6 +10,10 @@
   --color-muted: #4f625f;
   --color-mist: #f3f6f5;
   --color-line: #e1e8e6;
+  /* "Grand evening" brand moments: login, lock screen, Home header */
+  --color-night: #102523;
+  --color-gold: #f2c06b;
+  --color-night-text: #b9cfcb;
 }
 
 body {
@@ -33,3 +37,11 @@ body {
 .ck-bounce { animation: ck-bounce 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .ck-ring { animation: ck-ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .ck-bounce, .ck-ring { animation: none; } }
+
+/* Deep teal with a teal glow top-left and a warm amber glow on the right. */
+.bg-night {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgb(47 111 104 / 0.65), transparent 55%),
+    radial-gradient(circle at 105% 40%, rgb(232 163 61 / 0.22), transparent 45%);
+}

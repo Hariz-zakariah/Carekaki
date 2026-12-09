@@ -33,3 +33,14 @@ export function Logo({ size = 32, onDark = false, textClass = "text-xl" }) {
     </span>
   );
 }
+
+// Big faded "C" from the logo, used as a decoration behind dark brand screens.
+export function LogoArc({ size = 460, className = "" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className={`pointer-events-none absolute opacity-[0.12] ${className}`}>
+      <g transform="rotate(-35 50 50)">
+        <path d="M76 26 A34 34 0 1 0 76 74" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}

@@ -2,7 +2,7 @@
 // (A real launch would use Singpass, as HealthHub does.)
 import { useState } from "react";
 import { login } from "./demoState.js";
-import { Logo } from "./Logo.jsx";
+import { Logo, LogoArc } from "./Logo.jsx";
 
 const ACCOUNTS = {
   aminah: { phone: "grandma", name: "Siti Aminah" },
@@ -23,44 +23,37 @@ export default function LoginScreen({ onLogin }) {
     onLogin();
   };
 
+  const field =
+    "mt-1.5 h-[52px] w-full rounded-2xl border border-white/25 bg-white/[0.07] px-4 text-[17px] text-white placeholder:text-white/40 focus:border-gold focus:outline-none";
   return (
-    <div className="mx-auto flex min-h-screen max-w-xl flex-col justify-between bg-brand px-6 pb-10 pt-16 text-white">
-      <div>
-        <Logo size={52} onDark textClass="text-3xl" />
-        <p className="mt-2 text-lg opacity-90">Your health, made simple.</p>
+    <div className="bg-night relative mx-auto flex min-h-screen max-w-xl flex-col overflow-hidden px-6 pb-8 pt-14 text-white">
+      <LogoArc className="-right-40 top-10" />
+      <div className="relative space-y-4">
+        <Logo size={40} onDark textClass="text-[22px]" />
+        <h1 className="pt-8 text-[44px] font-extrabold leading-[1.05] tracking-tight">
+          Care that keeps you <span className="text-gold">independent.</span>
+        </h1>
+        <p className="text-base leading-relaxed text-night-text">Your own health, managed your way. Family can help, only when you say yes.</p>
       </div>
 
-      <form onSubmit={submit} className="space-y-4 rounded-3xl bg-white p-5 text-ink">
-        <h1 className="text-xl font-extrabold">Log in</h1>
-        <label className="block text-sm font-semibold">
+      <form onSubmit={submit} className="relative mt-auto space-y-3 rounded-[28px] border border-white/15 bg-white/[0.08] p-5 pt-6 backdrop-blur-sm">
+        <h2 className="sr-only">Log in</h2>
+        <label className="block text-sm font-bold text-[#d8ebe7]">
           Username
-          <input
-            value={user}
-            onChange={(e) => setUser(e.target.value)}
-            autoComplete="username"
-            className="mt-1 h-12 w-full rounded-xl border-[1.5px] border-line px-3 text-base"
-          />
+          <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" placeholder="e.g. aminah" className={field} />
         </label>
-        <label className="block text-sm font-semibold">
+        <label className="block text-sm font-bold text-[#d8ebe7]">
           Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className="mt-1 h-12 w-full rounded-xl border-[1.5px] border-line px-3 text-base"
-          />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className={field} />
         </label>
-        {error && <p className="rounded-xl bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
-        <button type="submit" className="h-12 w-full rounded-full bg-ink text-base font-bold text-white">
+        {error && <p className="rounded-xl bg-rose-100 p-2.5 text-sm font-semibold text-rose-900">{error}</p>}
+        <button type="submit" className="h-14 w-full rounded-full bg-gold text-lg font-extrabold text-ink">
           Log in
         </button>
-        <p className="text-center text-xs text-muted">
-          Demo accounts: <b>aminah</b> (Grandma) or <b>daniel</b> (her grandson). Any password works.
+        <p className="text-center text-[13px] text-night-text">
+          Demo: <b className="text-white">aminah</b> (Grandma) or <b className="text-white">daniel</b> (grandson). Any password.
         </p>
       </form>
-
-      <p className="text-center text-xs opacity-80">Sample data only. A real launch would log in with Singpass.</p>
     </div>
   );
 }
