@@ -9,6 +9,7 @@ import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
 import { ACCOUNTS, setViewing, useDemo } from "../components/demoState.js";
 import { Badge, useBadges } from "../components/badges.jsx";
+import { Logo } from "../components/Logo.jsx";
 
 function greeting() {
   const h = new Date().getHours();
@@ -64,7 +65,7 @@ export default function Home() {
     <>
       <header className="-mx-4 -mt-4 space-y-3 bg-brand px-5 pb-5 pt-5 text-white">
         <div className="flex items-center justify-between">
-          <span className="text-xl font-extrabold">Carekaki</span>
+          <Logo size={34} onDark />
           <Link to="/services" aria-label="Notifications" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
             <Icon name="bell" size={22} />
             <Badge count={total} className="absolute -right-1 -top-1" />

@@ -14,6 +14,7 @@ import { api, fmtDay, fmtTime } from "../api.js";
 import { Icon } from "./icons.jsx";
 import { buildPoints } from "./summary.js";
 import { PERMISSIONS, declineRequest, getDemo } from "./demoState.js";
+import { LogoMark } from "./Logo.jsx";
 
 const AssistantCtx = createContext(null);
 export const useAssistant = () => useContext(AssistantCtx);
@@ -703,7 +704,7 @@ function AssistantButton() {
       className="fixed bottom-24 right-4 z-30 flex h-14 items-center gap-2.5 rounded-full bg-ink py-2 pl-2 pr-5 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(23,48,45,0.3)] sm:right-[calc(50%-17rem)]"
     >
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand">
-        <Icon name="mic" size={20} />
+        <LogoMark size={30} onDark />
       </span>
       Ask Carekaki
     </button>
@@ -771,8 +772,9 @@ function AssistantSheet() {
           <span className="h-1.5 w-10 rounded-full bg-line" />
         </div>
         <div className="flex items-center gap-2 border-b border-mist py-2 pl-4 pr-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white">
-            <Icon name="mic" size={16} />
+          {/* The logo is the assistant's face: bounces while listening, ripples while working. */}
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand">
+            <LogoMark size={30} onDark state={speech.listening ? "listening" : busy ? "busy" : "idle"} />
           </span>
           <h2 className="flex-1 text-[17px] font-extrabold">Ask Carekaki</h2>
           <button

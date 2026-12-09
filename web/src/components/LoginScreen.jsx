@@ -2,6 +2,7 @@
 // (A real launch would use Singpass, as HealthHub does.)
 import { useState } from "react";
 import { login } from "./demoState.js";
+import { Logo } from "./Logo.jsx";
 
 const ACCOUNTS = {
   aminah: { phone: "grandma", name: "Siti Aminah" },
@@ -25,7 +26,7 @@ export default function LoginScreen({ onLogin }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-xl flex-col justify-between bg-brand px-6 pb-10 pt-16 text-white">
       <div>
-        <p className="text-3xl font-extrabold">Carekaki</p>
+        <Logo size={52} onDark textClass="text-3xl" />
         <p className="mt-2 text-lg opacity-90">Your health, made simple.</p>
       </div>
 

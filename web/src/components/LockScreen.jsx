@@ -2,6 +2,7 @@
 // MOCK: any 6 digits work, and "Use Face ID / fingerprint" unlocks straight away.
 import { useState } from "react";
 import { Icon } from "./icons.jsx";
+import { LogoMark } from "./Logo.jsx";
 
 export default function LockScreen({ onUnlock }) {
   const [code, setCode] = useState("");
@@ -14,6 +15,7 @@ export default function LockScreen({ onUnlock }) {
   return (
     <div className="fixed inset-0 z-[60] mx-auto flex max-w-xl flex-col items-center justify-between bg-brand px-6 pb-10 pt-16 text-white">
       <div className="text-center">
+        <LogoMark size={64} onDark className="mx-auto mb-2" />
         <p className="text-2xl font-extrabold">Carekaki</p>
         <p className="mt-2 opacity-90">Enter your 6-digit passcode</p>
         <div className="mt-5 flex justify-center gap-3" aria-label={`${code.length} of 6 digits entered`}>
