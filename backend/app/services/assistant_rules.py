@@ -127,8 +127,18 @@ def _future(day: int, month: int, today: date) -> date | None:
     return d
 
 
+# Hours said as words after "pukul" / "jam" / "at": "pukul sepuluh pagi", "at ten".
+_HOUR_WORDS = {
+    "dua belas": 12, "sebelas": 11, "sepuluh": 10, "sembilan": 9, "lapan": 8, "tujuh": 7, "enam": 6,
+    "lima": 5, "empat": 4, "tiga": 3, "dua": 2, "satu": 1,
+    "twelve": 12, "eleven": 11, "ten": 10, "nine": 9, "eight": 8, "seven": 7, "six": 6,
+    "five": 5, "four": 4, "three": 3, "two": 2, "one": 1,
+}
+_HOUR_WORD = re.compile(r"\b(pukul|jam|at)\s+(" + "|".join(_HOUR_WORDS) + r")\b")
+
+
 def parse_time(text: str) -> time | None:
-    t = text.lower()
+    t = _HOUR_WORD.sub(lambda m: f"{m.group(1)} {_HOUR_WORDS[m.group(2)]}", text.lower())
     m = re.search(r"\b(\d{1,2})[:.](\d{2})\s*(am|pm|pagi|petang|malam)?", t)
     if m:
         return _hm(int(m.group(1)), int(m.group(2)), m.group(3))

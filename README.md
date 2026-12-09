@@ -10,6 +10,77 @@ Pitch deck and demo video: see the submission.
 
 ---
 
+## Try it yourself (for judges)
+
+No API keys and no Telegram needed. You need **Python 3.11 or newer** and **Node.js 20 or newer (LTS)**.
+
+**Windows:** open PowerShell and paste these three lines:
+
+```powershell
+git clone https://github.com/Hariz-zakariah/Carekaki.git
+cd Carekaki
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+**macOS or Linux:** open a terminal and paste:
+
+```bash
+git clone https://github.com/Hariz-zakariah/Carekaki.git
+cd Carekaki
+bash start.sh
+```
+
+No Git? On this page click **Code**, then **Download ZIP**, and unzip it. Open the unzipped `Carekaki-main`
+folder, click the File Explorer address bar, type `powershell` and press Enter. Then run only the last line.
+
+The first run installs everything (a few minutes). Then the backend and the web app start in their own
+windows, and your browser opens Ah Ma's app and the GP clinic view. To stop, close those windows
+(macOS or Linux: press Ctrl+C).
+
+### What to try (about 5 minutes)
+
+1. **Ah Ma books her GP.** In the browser tab at http://localhost:5173, tap **Log in with Singpass** and pick
+   **Siti Aminah**. Tap **Ask Carekaki** and type `Book my GP tomorrow at 10am`, or in Malay
+   `Saya nak jumpa doktor di klinik keluarga esok pukul sepuluh pagi`. Tap **Yes, book it**.
+2. **The GP answers.** In the GP clinic view (http://localhost:5173/gp), press **›** to go to tomorrow. Her
+   booking shows as **New request**. Click her name to see her week at home, then **Accept** or
+   **Move to another slot**.
+3. **After the visit.** Click **Mark as seen**. Upload a paper (try `sample-data/followup-memo.png` from this
+   folder), write a short note and click **Send**.
+4. **Daniel, her grandson.** Open a new browser tab at http://localhost:5173. Go to **Profile**, **Log out**,
+   and log in as **Daniel Tan**. In **Family & Carers**, tap **Add loved ones** and enter Ah Ma's NRIC
+   `S4012567A` (synthetic). In Ah Ma's tab, open **Family & Carers** and tap **Allow**. In Daniel's tab, open
+   Grandma, then **Appointments**: the doctor's note and memo are under **From Grandma's doctor**.
+5. **Her choice.** In Ah Ma's tab, go to **Profile**, **Settings**, **Sharing** and turn off "Send my doctor's
+   notes and papers to my caregivers". Daniel no longer sees them.
+
+Each browser tab keeps its own login, so Ah Ma and Daniel can be open side by side.
+
+### Without keys, and with your own
+
+- **Without keys (default):** the AI parts use built-in sample answers. Booking understands simple English
+  and Malay requests with fixed rules, and translations show the English text tagged with the language, like `[ms] ...`.
+- **Speaking instead of typing:** the mic in Ask Carekaki uses the browser's own speech recognition. Use
+  Chrome or Edge and allow the microphone.
+- **With the real AI:** get a free key from [Google AI Studio](https://aistudio.google.com) (**Get API key**),
+  put it after `GEMINI_API_KEY=` in the `.env` file in the Carekaki folder, close the windows and run the
+  start command again.
+- **Telegram (optional):** make your own bot with **@BotFather** and put its token after
+  `TELEGRAM_BOT_TOKEN=` in `.env`. The start script then starts the bot too. See step 3 of the setup below.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `Cannot find path ...\bot` or `Could not open requirements file` | You are not in the Carekaki folder. Run `cd Carekaki` first, or use the start script, which needs no `cd`. |
+| `python is not recognized`, or the Microsoft Store opens | Install Python from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH**. Open a new PowerShell window. |
+| `npm is not recognized` | Install Node.js LTS from [nodejs.org](https://nodejs.org/). Open a new PowerShell window. |
+| `running scripts is disabled on this system` | Use the exact command above: it includes `-ExecutionPolicy Bypass`. |
+| `Port 8000 is already in use` | Close any earlier Carekaki windows and run the start command again. |
+| The page says it can't reach the backend | Look at the **Carekaki backend** window for an error, then run the start command again. |
+
+---
+
 ## The problem
 
 - **21.4%** of Singapore citizens are 65 or older (2026). By 2035 it will be more than 1 in 4.
@@ -83,7 +154,7 @@ More detail and the API contract: [docs/architecture.md](docs/architecture.md).
 
 ---
 
-## Setup (Windows PowerShell)
+## Setup for developers (step by step, Windows PowerShell)
 
 You need **Python 3.11+**, **Node.js 20+** and **Git**. Check them with:
 
@@ -106,6 +177,8 @@ Open `.env` and fill in:
 **Never commit `.env`.** Never paste keys into chat or screenshots.
 
 ### 2. Backend (terminal 1)
+
+Run each terminal's commands from the `Carekaki` folder.
 
 ```powershell
 cd backend
@@ -158,7 +231,7 @@ cd backend
 pytest -q
 ```
 
-98 backend tests cover reminders, alerts, booking checks, the GP clinic view and translation.
+111 backend tests cover reminders, alerts, booking checks, the GP clinic view and translation.
 
 ---
 
