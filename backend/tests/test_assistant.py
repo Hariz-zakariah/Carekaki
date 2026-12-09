@@ -75,3 +75,24 @@ def test_queue_reschedule_cancel(client):
     assert res["ok"] is False and res["suggestions"]
     assert client.delete(f"/appointments/{appt['id']}").json()["ok"] is True
     assert client.get("/health-records").json()["labs"]
+
+
+def test_clinic_suggestions_most_visited_and_nearest(client):
+    from app.services.clinics import suggest
+
+    res = suggest([])
+    assert res["usual"] == "Bedok Polyclinic"
+    assert res["suggestions"][0]["name"] == "Bedok Polyclinic" and "most" in res["suggestions"][0]["why"]
+    near = suggest([], here=(1.3729, 103.9497), prefer="nearest")  # standing at Pasir Ris
+    assert near["suggestions"][0]["name"] == "Pasir Ris Polyclinic"
+    api = client.get("/clinics/suggest").json()
+    assert len(api["suggestions"]) == 3 and api["from"] == "home"
+
+
+def test_profiles_have_their_own_data(client):
+    grandma = client.get("/today").json()
+    daniel = client.get("/today", headers={"X-Profile": "daniel"}).json()
+    assert grandma["senior"]["name"] == "Siti Aminah"
+    assert daniel["senior"]["name"] == "Daniel Tan"
+    assert client.get("/chas", headers={"X-Profile": "daniel"}).json()["card"] == "CHAS Green"
+    assert client.get("/clinics/suggest", headers={"X-Profile": "daniel"}).json()["usual"] == "Tampines Polyclinic"

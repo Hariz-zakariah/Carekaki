@@ -4,9 +4,11 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { fmtDay } from "../api.js";
 import { Card, ErrorNote, PageHeader, useApi } from "../components/ui.jsx";
+import Records from "./Records.jsx";
 
 const TABS = [
   ["labs", "Lab results"],
+  ["documents", "Clinic documents"],
   ["immunisations", "Vaccinations"],
   ["screenings", "Screenings"],
   ["radiology", "X-rays & scans"],
@@ -42,6 +44,8 @@ function Trend({ lab }) {
   );
 }
 
+const Empty = ({ list }) => (list.length ? null : <p className="py-3 text-sm text-muted">Nothing recorded.</p>);
+
 function Row({ title, sub, right }) {
   return (
     <li className="flex items-start justify-between gap-3 py-3">
@@ -61,7 +65,7 @@ export default function HealthRecords() {
 
   return (
     <>
-      <PageHeader title="Health records" subtitle="From polyclinics and hospitals · sample data" back={null} />
+      <PageHeader title="Health records" subtitle="From polyclinics and hospitals · sample data" back="/services" />
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
         {TABS.map(([key, label]) => (
           <button
@@ -109,6 +113,7 @@ export default function HealthRecords() {
 
       {data && tab === "immunisations" && (
         <Card>
+          <Empty list={data.immunisations} />
           <ul className="divide-y divide-mist">
             {data.immunisations.map((v) => (
               <Row key={v.vaccine} title={v.vaccine} sub={`${fmtDay(v.date)} · ${v.where}`} right={v.next_due ? `Next: ${fmtDay(v.next_due)}` : ""} />
@@ -118,6 +123,7 @@ export default function HealthRecords() {
       )}
       {data && tab === "screenings" && (
         <Card>
+          <Empty list={data.screenings} />
           <ul className="divide-y divide-mist">
             {data.screenings.map((s) => <Row key={s.name} title={s.name} sub={`${s.result} · ${s.where}`} right={fmtDay(s.date)} />)}
           </ul>
@@ -125,11 +131,13 @@ export default function HealthRecords() {
       )}
       {data && tab === "radiology" && (
         <Card>
+          <Empty list={data.radiology} />
           <ul className="divide-y divide-mist">
             {data.radiology.map((s) => <Row key={s.name} title={s.name} sub={`${s.result} · ${s.where}`} right={fmtDay(s.date)} />)}
           </ul>
         </Card>
       )}
+      {data && tab === "discharge" && data.discharge.length === 0 && <Card><Empty list={[]} /></Card>}
       {data && tab === "discharge" &&
         data.discharge.map((d) => (
           <Card key={d.admitted} title={d.where}>
@@ -140,6 +148,7 @@ export default function HealthRecords() {
         ))}
       {data && tab === "mc" && (
         <Card>
+          <Empty list={data.medical_certificates} />
           <ul className="divide-y divide-mist">
             {data.medical_certificates.map((m) => (
               <Row key={m.ref} title={`${fmtDay(m.from)} to ${fmtDay(m.to)}`} sub={`${m.issued_by} · ${m.ref}`} />
@@ -149,20 +158,18 @@ export default function HealthRecords() {
       )}
       {data && tab === "allergies" && (
         <Card className="bg-rose-50">
+          <Empty list={data.drug_allergies} />
           <ul className="divide-y divide-rose-100">
             {data.drug_allergies.map((a) => <Row key={a.drug} title={a.drug} sub={`Reaction: ${a.reaction} · ${a.where}`} right={fmtDay(a.recorded)} />)}
           </ul>
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-2 pt-2">
-        <Link to="/health" className="flex min-h-12 items-center justify-center rounded-2xl bg-white text-sm font-bold text-brand shadow-sm">
-          AI health summary
-        </Link>
-        <Link to="/records" className="flex min-h-12 items-center justify-center rounded-2xl bg-white text-sm font-bold text-brand shadow-sm">
-          Clinic documents
-        </Link>
-      </div>
+      {tab === "documents" && <Records embedded />}
+
+      <Link to="/health" className="flex min-h-12 items-center justify-center rounded-2xl bg-white text-sm font-bold text-brand shadow-sm">
+        Read the AI health summary
+      </Link>
     </>
   );
 }

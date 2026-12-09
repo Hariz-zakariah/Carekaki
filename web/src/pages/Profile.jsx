@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { setPhone, useDemo } from "../components/demoState.js";
+import { logout, useDemo } from "../components/demoState.js";
 import { Card, ErrorNote, PageHeader, useApi, Button } from "../components/ui.jsx";
 
 const LANGS = { zh: "Mandarin", ms: "Malay", ta: "Tamil", en: "English" };
@@ -22,20 +22,12 @@ export default function Profile() {
   return (
     <>
       <PageHeader title="Profile" back={null} />
-      <Card title="Demo: whose phone is this?">
-        <p className="mb-3 text-sm text-muted">Switch to show each side of the story. Both use the same data.</p>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Whose phone">
-          {[["grandma", "Grandma's phone"], ["daniel", "Daniel's phone"]].map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setPhone(key)}
-              aria-pressed={phone === key}
-              className={`min-h-12 rounded-full text-sm font-bold ${phone === key ? "bg-brand text-white" : "border border-line bg-white"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <Card title="Account">
+        <p className="text-sm text-muted">Logged in as</p>
+        <p className="text-lg font-extrabold">{phone === "daniel" ? "Daniel Tan" : "Siti Aminah"}</p>
+        <button onClick={logout} className="mt-3 h-11 w-full rounded-full border-[1.5px] border-rose-300 font-bold text-rose-700">
+          Log out
+        </button>
       </Card>
       <Card title={`${senior.display_name} (${senior.name})`}>
         <dl className="grid grid-cols-2 gap-1 text-sm">

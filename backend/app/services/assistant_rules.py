@@ -13,6 +13,8 @@ CLINICS = [
     "Bedok Polyclinic",
     "Tampines Polyclinic",
     "Pasir Ris Polyclinic",
+    "Marine Parade Polyclinic",
+    "Geylang Polyclinic",
     "Changi General Hospital",
 ]
 

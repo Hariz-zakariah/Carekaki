@@ -49,7 +49,7 @@ export default function CalendarPage() {
 
   return (
     <>
-      <PageHeader title="Calendar" back={null} />
+      <PageHeader title="Calendar" back="/appointments" />
       <ErrorNote error={error} />
 
       {(clashes.data || []).map((c) => (

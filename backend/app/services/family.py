@@ -1,12 +1,32 @@
-"""Helpers to find the demo family. One family per install; real auth is out of scope."""
+"""Helpers to find the demo family. Real auth is out of scope.
+
+Two synthetic profiles: "grandma" (Siti Aminah, 81) and "daniel" (Daniel Tan, 34, her grandson).
+The web app sends an X-Profile header saying whose data to show; anything without it
+(e.g. the Telegram bot) gets Grandma's.
+"""
+from contextvars import ContextVar
+
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from ..models import Caregiver, Family, Senior
 
 
+PROFILES = {"grandma": "Aminah family (synthetic)", "daniel": "Daniel Tan (synthetic)"}
+_profile: ContextVar[str] = ContextVar("carekaki_profile", default="grandma")
+
+
+def set_profile(profile: str | None) -> None:
+    _profile.set(profile if profile in PROFILES else "grandma")
+
+
+def current_profile() -> str:
+    return _profile.get()
+
+
 def current_family(session: Session) -> Family:
-    family = session.exec(select(Family).order_by(Family.id)).first()
+    family = session.exec(select(Family).where(Family.name == PROFILES[current_profile()])).first()
+    family = family or session.exec(select(Family).order_by(Family.id)).first()
     if not family:
         raise HTTPException(404, "No family yet - restart the backend to seed demo data")
     return family

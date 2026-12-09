@@ -1,6 +1,7 @@
 // Appointments, HealthHub-style: queue number, reschedule, cancel. New bookings go through
 // Ask Carekaki or the Calendar page.
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, fmtDay, fmtTime } from "../api.js";
 import { Button, Card, ErrorNote, PageHeader, useApi } from "../components/ui.jsx";
 import { useAssistant } from "../components/assistant.jsx";
@@ -117,17 +118,25 @@ export default function Appointments() {
   const assistant = useAssistant();
   return (
     <>
-      <PageHeader title="Appointments" />
+      <PageHeader title="Appointments" back="/services" />
       <ErrorNote error={error} />
-      <Button
-        className="w-full"
-        onClick={() => {
-          assistant.setOpen(true);
-          assistant.handle("Book a doctor");
-        }}
-      >
-        + Book a new appointment
-      </Button>
+      <section className="space-y-2 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
+        <h2 className="font-bold">Book a visit</h2>
+        <p className="text-sm text-muted">Carekaki suggests the clinic you go to most or the nearest one, and checks the time is free.</p>
+        <Button
+          className="w-full"
+          onClick={() => {
+            assistant.setOpen(true);
+            assistant.handle("Book a doctor");
+          }}
+        >
+          Book with Ask Carekaki
+        </Button>
+        <Link to="/calendar" className="flex min-h-11 items-center justify-center rounded-full border border-line text-sm font-bold">
+          Fill in the form myself · calendar view
+        </Link>
+      </section>
+      <h2 className="pt-1 font-bold">Upcoming</h2>
       {data && data.length === 0 && <p className="text-muted">No upcoming appointments.</p>}
       {(data || []).map((a) => (
         <AppointmentCard key={a.id} a={a} onChange={reload} />

@@ -13,7 +13,8 @@ import { useNavigate } from "react-router-dom";
 import { api, fmtDay, fmtTime } from "../api.js";
 import { Icon } from "./icons.jsx";
 import { buildPoints } from "./summary.js";
-import { PERMISSIONS, danielAllowed, danielRequested, declineRequest, getDemo, requestAccess } from "./demoState.js";
+import { PERMISSIONS, declineRequest, getDemo } from "./demoState.js";
+import { LogoMark } from "./Logo.jsx";
 
 const AssistantCtx = createContext(null);
 export const useAssistant = () => useContext(AssistantCtx);
@@ -50,6 +51,41 @@ const slotLabel = (date, time) => {
   const d = new Date(`${date}T${time}`);
   return `${d.toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" })}, ${fmtTime(d)}`;
 };
+
+// "the nearest one" / "my usual clinic" in English, Malay or Chinese.
+function preferFrom(text) {
+  const t = text.toLowerCase();
+  if (/nearest|nearby|closest|near me|dekat|terdekat|最近|附近|近/.test(t)) return "nearest";
+  if (/usual|same|always|normal|regular|biasa|selalu|sama|平时|常去|老地方/.test(t)) return "usual";
+  return "";
+}
+
+// Phone location if the person allows it (needs https or localhost); otherwise null = use home.
+let cachedLocation;
+function getLocation() {
+  if (cachedLocation !== undefined) return Promise.resolve(cachedLocation);
+  const ask = new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { timeout: 4000, maximumAge: 600000 }
+    );
+  });
+  // Never wait more than 4 seconds, even if the "Allow location?" pop-up is ignored.
+  const giveUp = new Promise((resolve) => setTimeout(() => resolve(null), 4000));
+  return Promise.race([ask, giveUp]).then((loc) => (cachedLocation = loc));
+}
+
+async function suggestClinics(prefer = "") {
+  const loc = await getLocation();
+  const q = new URLSearchParams(prefer ? { prefer } : {});
+  if (loc) {
+    q.set("lat", loc.lat);
+    q.set("lng", loc.lng);
+  }
+  return api(`/clinics/suggest?${q}`);
+}
 
 async function highlight(selector) {
   for (let i = 0; i < 25; i += 1) {
@@ -157,8 +193,29 @@ export function AssistantProvider({ children }) {
   // ---------------------------------------------------------------- booking
   const continueBooking = async (d) => {
     if (!d.clinic) {
+      let res = null;
+      try {
+        res = await suggestClinics(d.prefer || "");
+      } catch {
+        /* backend offline: fixed list */
+      }
+      if (res && d.prefer) {
+        // They already said "nearest" or "my usual one": pick it and carry on.
+        d.clinic = res.suggestions[0].name;
+        say(`${d.clinic}: ${res.suggestions[0].why}.`);
+        return continueBooking({ ...d, prefer: "" });
+      }
       setPending({ flow: "book", need: "clinic", data: d });
-      say("Okay, I'll book a doctor's visit. Which clinic or hospital?", CLINIC_OPTIONS);
+      if (!res) {
+        say("Okay, I'll book a doctor's visit. Which clinic or hospital?", CLINIC_OPTIONS);
+        return;
+      }
+      const [top, ...others] = res.suggestions;
+      say(
+        `Okay, I'll book a doctor's visit. I suggest ${top.name}: ${top.why}. ` +
+          `Or ${others.map((o) => `${o.name} (${o.why})`).join(", or ")}. Which one?`,
+        res.suggestions.map((x) => x.name)
+      );
       return;
     }
     if (!d.date || !d.time) {
@@ -228,26 +285,22 @@ export function AssistantProvider({ children }) {
   };
 
   const startFamily = () => {
-    const { phone, access } = getDemo();
-    if (phone === "daniel") {
-      if (danielAllowed(access)) say("You already have access to Grandma's info. Choose her at the top of Home.");
-      else if (danielRequested(access)) say("Your request is waiting for Grandma to allow it.");
-      else {
-        requestAccess();
-        say("I've sent Grandma a request. She will see it in her app and can tap Allow.");
-      }
-      runGuide("Family access", [{ label: "Opening Family access", go: "/family", pause: 1500 }]);
+    const { access, link, nickname, proxy } = getDemo();
+    if (proxy) return say(`Only ${nickname} can choose who sees their info. Tap Done at the top to go back to your own info.`);
+    if (link === "invited") {
+      say(`${nickname} invited you to be their caregiver. You can accept it on this page.`);
+      runGuide("Family & Carers", [{ label: "Opening Family & Carers", go: "/family", pause: 1500 }]);
       return;
     }
     const r = access.requests[0];
     if (!r) {
-      say(`${access.people.map((p) => p.name).join(" and ") || "Nobody"} can see your info. To add someone, let them scan your QR code on this page.`);
-      runGuide("Family access", [{ label: "Opening Family access", go: "/family", pause: 1500 }]);
+      say(`${access.people.map((p) => p.name).join(" and ") || "Nobody"} can see your info. Tap Add caregivers on this page to add someone, or Add new to look after someone.`);
+      runGuide("Family & Carers", [{ label: "Opening Family & Carers", go: "/family", pause: 1500 }]);
       return;
     }
     setPending({ flow: "family", need: "confirm", id: r.id, name: r.name });
-    runGuide("Family access", [
-      { label: "Opening Family access", go: "/family" },
+    runGuide("Family & Carers", [
+      { label: "Opening Family & Carers", go: "/family" },
       { label: `${r.name}'s request`, target: '[data-ai="access-request"]', waitForUser: true },
     ]);
     say(`${r.name}, your ${r.relation.toLowerCase()}, wants to: ${PERMISSIONS.join(", ").toLowerCase()}. Allow?`, ["Allow", "Decline"]);
@@ -261,6 +314,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startPay = async () => {
+    if (getDemo().proxy) return say(`Bills can only be paid from ${getDemo().nickname}'s own account. Tap Done at the top to go back and pay your own.`);
     const res = await api("/bills");
     const due = res.bills.filter((b) => b.status === "due");
     if (!due.length) return say("There are no bills to pay. Everything is paid.");
@@ -388,6 +442,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startChas = async () => {
+    if (getDemo().proxy) return say(`${getDemo().nickname}'s CHAS card shows their NRIC, so only they can open it in their own account. Tap Done at the top to go back to your own.`);
     const c = await api("/chas");
     say(
       `This sample profile has a ${c.card} card, valid until ${fmtDay(c.valid_until)}, and ${c.pioneer_or_merdeka} benefits. ` +
@@ -457,13 +512,26 @@ export function AssistantProvider({ children }) {
       return runGuide("Messages", [{ label: "Opening Messages", go: "/messages", pause: 1500 }]);
     }
     say(
-      "Sorry, I can't do that yet. I can book, move or cancel appointments, get a queue number, pay bills, refill medicines, read lab results, confirm medicine times, read your health summary, check CHAS and schemes, or manage family access.",
+      "Sorry, I can't do that yet. I can book, move or cancel appointments, get a queue number, pay bills, refill medicines, read lab results, confirm medicine times, read your health summary, check CHAS and schemes, or manage family and carers.",
       HELP_OPTIONS
     );
   };
 
   // ---------------------------------------------------------------- every message comes here
-  const handle = async (text, { voice = false } = {}) => {
+  const handle = async (text, opts = {}) => {
+    try {
+      await handleInner(text, opts);
+    } catch (e) {
+      console.error("Ask Carekaki:", e);
+      setBusy(false);
+      clearHighlight();
+      setGuide(null);
+      setPending(null);
+      say(`Sorry, something went wrong: ${e.message || e}. Please try again.`, HELP_OPTIONS);
+    }
+  };
+
+  const handleInner = async (text, { voice = false } = {}) => {
     const clean = text.trim();
     if (!clean || busy) return;
     setMessages((m) => [...m, { from: "me", text: clean, voice }]);
@@ -495,7 +563,9 @@ export function AssistantProvider({ children }) {
         d.date = picked.iso.slice(0, 10);
         d.time = picked.iso.slice(11, 16);
       }
+      const prefer = pending.need === "clinic" ? preferFrom(clean) : "";
       if (p.clinic) d.clinic = p.clinic;
+      else if (prefer) d.prefer = prefer; // "the nearest one" / "my usual clinic"
       else if (pending.need === "clinic" && !p.date && !p.time && !p.answer) d.clinic = clean; // a clinic we don't list
       if (p.date) d.date = p.date;
       if (p.time) d.time = p.time;
@@ -535,7 +605,8 @@ export function AssistantProvider({ children }) {
         return finish(`Okay, I declined ${pending.name}'s request.`);
       }
     }
-    if (p.intent === "book") return continueBooking({ clinic: p.clinic, date: p.date, time: p.time });
+    if (p.intent === "book")
+      return continueBooking({ clinic: p.clinic, date: p.date, time: p.time, prefer: p.clinic ? "" : preferFrom(clean) });
     return startIntent(p.intent, clean, p);
   };
 
@@ -630,10 +701,10 @@ function AssistantButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="fixed bottom-24 right-4 z-30 flex h-14 items-center gap-2.5 rounded-full bg-ink py-2 pl-2 pr-5 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(23,48,45,0.3)] sm:right-[calc(50%-17rem)]"
+      className="bg-night fixed bottom-24 right-4 z-30 flex h-14 items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-[15px] font-extrabold text-white shadow-[0_8px_22px_rgba(16,37,35,0.35)] sm:right-[calc(50%-17rem)]"
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand">
-        <Icon name="mic" size={20} />
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand ring-2 ring-gold">
+        <LogoMark size={30} onDark />
       </span>
       Ask Carekaki
     </button>
@@ -676,7 +747,11 @@ function AssistantSheet() {
   const [voiceError, setVoiceError] = useState("");
   const bottom = useRef(null);
   const speech = useSpeech((t) => handle(t, { voice: true }), lang, setVoiceError);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages.length, task, busy]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and React would
+  // treat a returned value as a cleanup function and crash the chat.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, task, busy]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -697,10 +772,16 @@ function AssistantSheet() {
           <span className="h-1.5 w-10 rounded-full bg-line" />
         </div>
         <div className="flex items-center gap-2 border-b border-mist py-2 pl-4 pr-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white">
-            <Icon name="mic" size={16} />
+          {/* The logo is the assistant's face: bounces while listening, ripples while working. */}
+          <span className="bg-night flex h-11 w-11 items-center justify-center rounded-full ring-2 ring-gold">
+            <LogoMark size={32} onDark state={speech.listening ? "listening" : busy ? "busy" : "idle"} />
           </span>
-          <h2 className="flex-1 text-[17px] font-extrabold">Ask Carekaki</h2>
+          <div className="flex-1">
+            <h2 className="text-[17px] font-extrabold">Ask Carekaki</h2>
+            {(speech.listening || busy) && (
+              <p className="text-xs font-bold text-[#a8661a]">{speech.listening ? "Listening…" : "Working on it…"}</p>
+            )}
+          </div>
           <button
             onClick={() => setSound(!sound)}
             className="min-h-9 rounded-full border border-line px-3 text-xs font-bold"
@@ -725,7 +806,7 @@ function AssistantSheet() {
             <div key={i} className={m.from === "me" ? "flex justify-end" : "flex justify-start"}>
               <div
                 className={`max-w-[85%] px-3.5 py-2.5 text-[15px] ${
-                  m.from === "me" ? "rounded-[18px_18px_6px_18px] bg-ink text-white" : "rounded-[18px_18px_18px_6px] bg-mist"
+                  m.from === "me" ? "bg-night rounded-[18px_18px_6px_18px] text-white" : "rounded-[18px_18px_18px_6px] bg-mist"
                 }`}
               >
                 {m.text}
@@ -741,7 +822,7 @@ function AssistantSheet() {
                   key={o}
                   onClick={() => handle(o)}
                   className={`min-h-10 rounded-full border-[1.5px] px-3.5 text-sm font-bold ${
-                    i === 0 ? "border-brand bg-brand text-white" : "border-brand text-brand"
+                    i === 0 ? "border-gold bg-gold text-ink" : "border-line bg-white text-ink"
                   }`}
                 >
                   {o}
@@ -794,8 +875,8 @@ function AssistantSheet() {
               type="button"
               aria-label={speech.listening ? "Stop listening" : "Speak"}
               onClick={() => (speech.listening ? speech.stop() : speech.start())}
-              className={`flex h-14 w-14 flex-none items-center justify-center rounded-full text-white ${
-                speech.listening ? "animate-pulse bg-rose-600" : "bg-brand"
+              className={`flex h-14 w-14 flex-none items-center justify-center rounded-full ${
+                speech.listening ? "animate-pulse bg-rose-600 text-white" : "bg-gold text-ink"
               }`}
             >
               <Icon name="mic" size={24} />

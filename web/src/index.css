@@ -10,6 +10,10 @@
   --color-muted: #4f625f;
   --color-mist: #f3f6f5;
   --color-line: #e1e8e6;
+  /* "Grand evening" brand moments: login, lock screen, Home header */
+  --color-night: #102523;
+  --color-gold: #f2c06b;
+  --color-night-text: #b9cfcb;
 }
 
 body {
@@ -25,4 +29,48 @@ body {
   box-shadow: 0 0 0 9px rgb(47 111 104 / 0.18);
   border-radius: 16px;
   transition: box-shadow 0.2s, outline-color 0.2s;
+}
+
+/* Logo / Ask Carekaki face: bounces while listening, ripples while working. */
+@keyframes ck-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes ck-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.3); opacity: 0; } }
+.ck-bounce { animation: ck-bounce 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ck-ring { animation: ck-ring 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .ck-bounce, .ck-ring { animation: none; } }
+
+/* Deep teal with a teal glow top-left and a warm amber glow on the right. */
+.bg-night {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgb(47 111 104 / 0.65), transparent 55%),
+    radial-gradient(circle at 105% 40%, rgb(232 163 61 / 0.22), transparent 45%);
+}
+
+/* ---------- Hover / press feedback for buttons, cards and links ----------
+   Rounded buttons and tappable cards lift slightly with a soft shadow on hover,
+   and press in a little when tapped. Text links turn gold. Keyboard users get a gold focus ring. */
+button[class*="rounded"]:not(:disabled),
+a[href][class*="rounded"] {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
+}
+@media (hover: hover) {
+  button[class*="rounded"]:not(:disabled):hover,
+  a[href][class*="rounded"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgb(23 48 45 / 0.16);
+    filter: saturate(1.08) brightness(1.03);
+  }
+  a[href][class*="underline"]:hover { color: #a06912; }
+}
+button[class*="rounded"]:not(:disabled):active,
+a[href][class*="rounded"]:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+:focus-visible { outline: 3px solid #e8a33d; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  button[class*="rounded"]:not(:disabled):hover,
+  a[href][class*="rounded"]:hover,
+  button[class*="rounded"]:not(:disabled):active,
+  a[href][class*="rounded"]:active { transform: none; }
 }
