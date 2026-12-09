@@ -282,6 +282,52 @@ def translate(text: str, target_lang: str) -> str:
     return _cached("translate", [text, target_lang], lambda: _call("translate", lambda: _gemini([prompt], False, fast=True))).strip()
 
 
+UI_TRANSLATE_PROMPT = """You translate the words on the screens of Carekaki, a health app for elderly
+people in Singapore, into {lang}.
+
+Rules:
+- Translate each item in the JSON list below. Return ONLY a JSON list of strings, same length, same order.
+- Use simple, warm, everyday words an elderly person understands. Keep it short, like app buttons.
+- Keep unchanged: people's names, medicine names and strengths (e.g. "Metformin 500mg"), clinic and
+  hospital names, NRICs, phone numbers, emails, prices, dates, times, and the words Carekaki, Singpass,
+  Myinfo, CHAS, PayNow, Telegram, Face ID, AI.
+- Keep any {{placeholders}}, punctuation and emojis.
+- If an item is already in {lang} or has nothing to translate, return it unchanged.
+
+Items:
+{items}
+"""
+
+
+# Languages the app's screens can be shown in (separate from the bot's reminder languages).
+UI_LANG_NAMES = {
+    "zh": "Mandarin Chinese (Simplified characters, as used in Singapore)",
+    "ms": "Malay (as used in Singapore)",
+    "ta": "Tamil (as used in Singapore)",
+    "hi": "Hindi",
+    "bn": "Bengali",
+    "id": "Bahasa Indonesia",
+    "tl": "Filipino (Tagalog)",
+    "my": "Burmese (Myanmar script)",
+    "yue": "written Cantonese, using Simplified Chinese characters as read in Singapore",
+}
+
+
+def translate_ui(texts: list[str], target_lang: str) -> list[str]:
+    """Translate many short screen texts in one call. Falls back to the originals on any problem."""
+    if target_lang == "en" or not texts or _provider() == "mock":
+        return list(texts)
+    prompt = UI_TRANSLATE_PROMPT.format(lang=UI_LANG_NAMES.get(target_lang, target_lang), items=json.dumps(texts, ensure_ascii=False))
+    raw = _cached("ui", [target_lang, *texts], lambda: _call("translate_ui", lambda: _gemini([prompt], True, fast=True), attempts=2))
+    try:
+        out = json.loads(_strip_fences(raw))
+    except json.JSONDecodeError:
+        return list(texts)
+    if not isinstance(out, list) or len(out) != len(texts):
+        return list(texts)
+    return [o if isinstance(o, str) and o.strip() else t for o, t in zip(out, texts)]
+
+
 def plain_language(text: str) -> str:
     if _provider() == "mock":
         return text

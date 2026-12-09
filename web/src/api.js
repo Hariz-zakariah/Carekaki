@@ -32,8 +32,12 @@ export async function api(path, { method = "GET", body, form, timeout = 30000 } 
 
 export const fileUrl = (path) => (path ? API_URL + path : null);
 
+// Dates and times follow the app language.
+const LOCALES = { en: "en-SG", zh: "zh-SG", ms: "ms-SG", ta: "ta-SG", yue: "zh-SG", hi: "hi-IN", bn: "bn-IN", id: "id-ID", tl: "fil-PH", my: "my-MM" };
+const locale = () => LOCALES[localStorage.getItem("carekaki-lang")] || "en-SG";
+
 export const fmtTime = (iso) =>
-  new Date(iso).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
 
 export const fmtDay = (iso) =>
-  new Date(iso).toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" });
+  new Date(iso).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });

@@ -82,7 +82,7 @@ export default function RecordReview() {
                     onChange={(e) => setMed(i, { name: e.target.value })} />
                   <select disabled={locked} value={m.change_type} className="rounded-lg border bg-white p-1 text-xs"
                     onChange={(e) => setMed(i, { change_type: e.target.value })}>
-                    {["NEW", "CHANGED", "STOPPED", "SAME"].map((c) => <option key={c}>{c}</option>)}
+                    {["NEW", "CHANGED", "STOPPED", "SAME"].map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 {m.change_type !== "STOPPED" && (

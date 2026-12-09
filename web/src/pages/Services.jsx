@@ -5,12 +5,14 @@ import { SERVICES, SERVICE_GROUPS } from "../components/services.js";
 import { useAssistant } from "../components/assistant.jsx";
 import { Icon } from "../components/icons.jsx";
 import { LogoArc, LogoMark } from "../components/Logo.jsx";
+import { useLang } from "../components/i18n.js";
 
 export default function Services() {
   const assistant = useAssistant();
+  const { t } = useLang();
   return (
     <>
-      <PageHeader title="Services" back={null} />
+      <PageHeader title={t("services")} back={null} />
       <div className="space-y-6 pt-3">
         {/* Opens Ask Carekaki, same as the floating button. */}
         <button
@@ -22,8 +24,8 @@ export default function Services() {
             <LogoMark size={44} onDark />
           </span>
           <span className="relative flex-1">
-            <span className="block text-lg font-extrabold">Just ask Carekaki</span>
-            <span className="block text-sm text-night-text">"Book my eye check next week"</span>
+            <span className="block text-lg font-extrabold">{t("justAsk")}</span>
+            <span className="block text-sm text-night-text">{t("justAskEg")}</span>
           </span>
           <span className="relative flex h-11 w-11 flex-none items-center justify-center rounded-full bg-gold text-ink">
             <Icon name="mic" size={22} />
@@ -32,7 +34,7 @@ export default function Services() {
 
         {SERVICE_GROUPS.map((g) => (
           <section key={g.id} className="space-y-3.5">
-            <SectionTitle>{g.title}</SectionTitle>
+            <SectionTitle>{t(g.title)}</SectionTitle>
             <ServiceGrid items={SERVICES.filter((s) => s.group === g.id)} />
           </section>
         ))}
