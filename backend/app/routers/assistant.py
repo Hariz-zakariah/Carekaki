@@ -10,7 +10,7 @@ from ..db import get_session
 from ..models import Appointment
 from ..schemas import AssistantIn, SlotCheckIn
 from ..services import ai
-from ..services import clinics
+from ..services import clinics, gp
 from ..services.assistant_rules import check_slot, rules_parse
 from ..services.clock import now
 from ..services.family import current_family, current_profile
@@ -55,7 +55,8 @@ def check(body: SlotCheckIn, session: Session = Depends(get_session)):
         for a in session.exec(select(Appointment).where(Appointment.family_id == family.id)).all()
         if a.id != body.ignore_id
     ]
-    return check_slot(body.location or "The clinic", starts, booked, now())
+    full = (lambda _clinic, when: gp.is_full(session, when)) if gp.is_gp(body.location) else None
+    return check_slot(body.location or "The clinic", starts, booked, now(), full)
 
 
 @router.get("/clinics/suggest")

@@ -20,7 +20,7 @@ const AssistantCtx = createContext(null);
 export const useAssistant = () => useContext(AssistantCtx);
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const CLINIC_OPTIONS = ["Bedok Polyclinic", "Tampines Polyclinic", "Changi General Hospital"];
+const CLINIC_OPTIONS = ["Kaki Family Clinic", "Bedok Polyclinic", "Tampines Polyclinic", "Changi General Hospital"];
 const HELP_OPTIONS = ["Book a doctor", "Pay my bills", "Refill my medicine", "My cholesterol"];
 
 // Last-resort understanding if the backend cannot be reached at all.

@@ -10,6 +10,7 @@ from math import asin, cos, radians, sin, sqrt
 
 # name -> (latitude, longitude), approximate
 CLINIC_LOCATIONS = {
+    "Kaki Family Clinic": (1.3342, 103.9283),  # neighbourhood GP, a few minutes' walk (synthetic)
     "Bedok Polyclinic": (1.3263, 103.9302),
     "Tampines Polyclinic": (1.3537, 103.9440),
     "Pasir Ris Polyclinic": (1.3729, 103.9497),
@@ -23,7 +24,7 @@ HOME = (1.3330, 103.9270)
 
 # MOCK: visits found in each profile's hospital records over the last 2 years.
 PAST_VISITS = {
-    "grandma": Counter({"Bedok Polyclinic": 6, "Changi General Hospital": 2}),
+    "grandma": Counter({"Bedok Polyclinic": 6, "Kaki Family Clinic": 4, "Changi General Hospital": 2}),
     "daniel": Counter({"Tampines Polyclinic": 3}),
 }
 

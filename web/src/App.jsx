@@ -17,6 +17,7 @@ import Refill from "./pages/Refill.jsx";
 import HealthRecords from "./pages/HealthRecords.jsx";
 import Chas from "./pages/Chas.jsx";
 import CareFor from "./pages/CareFor.jsx";
+import GpClinic from "./pages/GpClinic.jsx";
 import LockScreen from "./components/LockScreen.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import { AssistantProvider } from "./components/assistant.jsx";
@@ -47,6 +48,8 @@ export default function App() {
     sessionStorage.setItem("carekaki-unlocked", "1");
     setUnlocked(true);
   };
+  // The GP clinic view is a separate screen on the clinic computer: no patient login or lock.
+  if (pathname.startsWith("/gp")) return <GpClinic />;
   if (!loggedIn()) return <LoginScreen onLogin={() => setUnlocked(true)} />;
   if (!unlocked) return <LockScreen onUnlock={unlock} />;
   return (
