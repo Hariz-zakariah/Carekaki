@@ -803,7 +803,8 @@ function AssistantSheet() {
 
         <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
           {messages.map((m, i) => (
-            <div key={i} className={m.from === "me" ? "flex justify-end" : "flex justify-start"}>
+            // What the person said/typed stays exactly as they wrote it.
+            <div key={i} data-no-translate={m.from === "me" ? "" : undefined} className={m.from === "me" ? "flex justify-end" : "flex justify-start"}>
               <div
                 className={`max-w-[85%] px-3.5 py-2.5 text-[15px] ${
                   m.from === "me" ? "bg-night rounded-[18px_18px_6px_18px] text-white" : "rounded-[18px_18px_18px_6px] bg-mist"

@@ -399,7 +399,7 @@ function AddForm({ onBack, onSent }) {
         <select value={relation} onChange={(e) => setRelation(e.target.value)} className={`${inputCls} appearance-none`}>
           <option value="">Choose</option>
           {RELATIONS.map((r) => (
-            <option key={r}>{r}</option>
+            <option key={r} value={r}>{r}</option>
           ))}
         </select>
       </Field>
@@ -461,7 +461,7 @@ function InviteForm({ onBack, onSent }) {
         <select value={relation} onChange={(e) => setRelation(e.target.value)} className={`${inputCls} appearance-none`}>
           <option value="">Choose</option>
           {CAREGIVER_RELATIONS.map((r) => (
-            <option key={r}>{r}</option>
+            <option key={r} value={r}>{r}</option>
           ))}
         </select>
       </Field>
