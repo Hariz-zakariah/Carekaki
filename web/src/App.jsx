@@ -99,15 +99,15 @@ function NavBar() {
           end={n.to === "/"}
           className={({ isActive }) =>
             `relative flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
-              isActive ? "font-extrabold text-brand" : "font-medium text-[#5e6e6b]"
+              isActive ? "font-extrabold text-ink" : "font-medium text-[#5e6e6b]"
             }`
           }
         >
           {({ isActive }) => (
             <>
-          {isActive && <span className="absolute top-0 h-1 w-9 rounded-b bg-[#e8a33d]" aria-hidden="true" />}
+          {/* Active tab: bold gold icon (a deeper gold so it stays visible on white) */}
           <span className="relative">
-            <Icon name={n.icon} />
+            <Icon name={n.icon} strokeWidth={isActive ? 2.75 : 2} className={isActive ? "text-[#b97d17]" : ""} />
             {n.to === "/services" && <Badge count={total} className="absolute -right-3 -top-2" />}
           </span>
           {n.label}
