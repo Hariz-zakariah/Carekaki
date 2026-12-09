@@ -55,15 +55,26 @@ function Avatar({ letter, tone = "brand", size = "h-12 w-12" }) {
   return <span className={`flex ${size} flex-none items-center justify-center rounded-2xl text-lg font-extrabold ${tones[tone]}`}>{letter}</span>;
 }
 
+// Same look as PageHeader on every other page, but the back button can be a callback (form steps).
 function TopBar({ title, onBack }) {
   const navigate = useNavigate();
   return (
-    <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b-2 border-brand bg-white px-3 py-3">
-      <button onClick={onBack || (() => navigate("/services"))} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-mist">
+    <header className="-mx-4 -mt-4 mb-1 flex items-center gap-2 border-b border-line bg-white px-3 py-3">
+      <button onClick={onBack || (() => navigate("/services"))} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-mist">
         <Icon name="back" />
       </button>
-      <h1 className="flex-1 pr-11 text-center text-lg font-extrabold">{title}</h1>
+      <h1 className="text-lg font-extrabold">{title}</h1>
     </header>
+  );
+}
+
+// A plus inside a circle, drawn so it's exactly centred.
+function PlusCircle({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 7.5v9M7.5 12h9" />
+    </svg>
   );
 }
 
@@ -113,7 +124,6 @@ function Circle({ onAdd, onInvite }) {
   const assistant = useAssistant();
   const [showCaregivers, setShowCaregivers] = useState(true);
   const [openId, setOpenId] = useState(null);
-  const me = ACCOUNTS[phone];
   const them = ACCOUNTS[other];
   const w = words(them);
   const underCare = link !== "none" ? [link] : [];
@@ -130,16 +140,6 @@ function Circle({ onAdd, onInvite }) {
   return (
     <>
       <TopBar title="Care Circle" />
-
-      {/* Me */}
-      <button onClick={() => navigate("/health-records")} className="flex w-full items-center gap-3 rounded-2xl bg-[#2f4f58] p-4 text-left text-white">
-        <Avatar letter={me.name[0]} tone="white" />
-        <span className="flex-1">
-          <span className="block text-[17px] font-extrabold">{me.name}</span>
-          <span className="block text-sm text-white/85">View health profile &amp; records</span>
-        </span>
-        <Icon name="chevron" />
-      </button>
 
       {/* Someone asked to be my caregiver */}
       {access.requests.length > 0 && (
@@ -249,7 +249,7 @@ function Circle({ onAdd, onInvite }) {
           title={`Family & friends (${link === "allowed" ? 1 : 0})`}
           right={
             <button onClick={onAdd} className="flex items-center gap-1.5 text-sm font-bold text-[#1d6fa8]">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-current text-xs leading-none">+</span>
+              <PlusCircle />
               Add new
             </button>
           }
@@ -258,7 +258,9 @@ function Circle({ onAdd, onInvite }) {
 
         {underCare.length === 0 && (
           <button onClick={onAdd} className={`flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left ${shadow}`}>
-            <Avatar letter="+" />
+            <span className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-brand-soft text-brand">
+              <PlusCircle size={26} />
+            </span>
             <span className="flex-1">
               <span className="block text-[17px] font-extrabold">Add loved ones</span>
               <span className="block text-sm text-muted">Ask to see a loved one's health info. They need to accept first.</span>
