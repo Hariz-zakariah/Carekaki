@@ -1,4 +1,4 @@
-// Care Circle, modelled on HealthHub's. Works the same for every account:
+// Family & Carers, modelled on HealthHub's. Works the same for every account:
 // - "My caregivers": who can see MY info. I can invite someone (Add caregivers), or they can
 //   ask from their own app. Either way BOTH sides must agree. I can remove anyone any time.
 // - "People under my care": whose info I can see. "Add new" sends a request; I see nothing
@@ -117,7 +117,7 @@ function AccessLists({ who }) {
   );
 }
 
-// ---------- Main Care Circle page ----------
+// ---------- Main Family & Carers page ----------
 function Circle({ onAdd, onInvite }) {
   const { phone, other, access, link, nickname } = useDemo();
   const navigate = useNavigate();
@@ -139,7 +139,7 @@ function Circle({ onAdd, onInvite }) {
 
   return (
     <>
-      <TopBar title="Care Circle" />
+      <TopBar title="Family & Carers" />
 
       {/* Someone asked to be my caregiver */}
       {access.requests.length > 0 && (
@@ -370,7 +370,7 @@ function AddForm({ onBack, onSent }) {
     if (!found) return setError("No Carekaki account matches this NRIC. Check it with your loved one.");
     if (found.key === phone) return setError("That's your own NRIC. Enter your loved one's NRIC instead.");
     const w = words(found);
-    if (link === "invited") return setError(`${found.name} already invited you. Accept it on the Care Circle page.`);
+    if (link === "invited") return setError(`${found.name} already invited you. Accept it on the Family & Carers page.`);
     if (link === "allowed") return setError(`You're already ${w.their} caregiver.`);
     if (link === "pending") return setError(`You've already sent ${w.them} a request.`);
     if (!nickname.trim() || !relation) return setError("Please fill in the required fields.");
@@ -438,7 +438,7 @@ function InviteForm({ onBack, onSent }) {
     if (found.key === phone) return setError("That's your own NRIC. Enter your caregiver's NRIC instead.");
     if (access.people.some((p) => p.name === found.name)) return setError(`${found.name} is already your caregiver.`);
     if (access.invites.some((i) => i.name === found.name)) return setError(`You've already invited ${found.name}.`);
-    if (access.requests.some((r) => r.name === found.name)) return setError(`${found.name} already asked to be your caregiver. Tap Allow on the Care Circle page.`);
+    if (access.requests.some((r) => r.name === found.name)) return setError(`${found.name} already asked to be your caregiver. Tap Allow on the Family & Carers page.`);
     if (!relation) return setError("Please choose how they're related to you.");
     if (!safe) return setError("Please confirm no one asked you to do this.");
     inviteCaregiver({ relation });
@@ -516,7 +516,7 @@ function Sent({ info, onDone }) {
         </div>
       </div>
       <Button variant="secondary" className="h-14 w-full text-lg" onClick={onDone}>
-        View care circle
+        Back to Family &amp; Carers
       </Button>
     </div>
   );

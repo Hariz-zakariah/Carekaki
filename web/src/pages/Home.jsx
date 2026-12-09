@@ -131,7 +131,7 @@ export default function Home() {
             {nickname} hasn't given you access
           </p>
           <Link to="/family" className="inline-flex h-11 items-center rounded-full bg-brand px-5 font-bold text-white">
-            Open Care Circle
+            Open Family & Carers
           </Link>
         </div>
       )}
@@ -140,7 +140,7 @@ export default function Home() {
           <section className="space-y-2.5">
             <h2 className="font-bold">Needing your attention</h2>
             {link === "invited" && (
-              <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Care Circle">
+              <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Family & Carers">
                 <Link to="/family" className={pill}>
                   Review
                 </Link>

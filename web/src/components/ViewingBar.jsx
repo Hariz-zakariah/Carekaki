@@ -14,7 +14,7 @@ export function LockedNotice() {
         {nickname} hasn't given you access
       </p>
       <Link to="/family" className="block text-sm font-semibold text-brand underline">
-        Open Care Circle
+        Open Family & Carers
       </Link>
     </div>
   );

@@ -233,7 +233,7 @@ export function resetAccess() {
 
 // Pages only the account owner can use. A caregiver viewing someone else sees them greyed out.
 // Payments: their money. CHAS: their NRIC and card details (used for identity scams).
-// Care Circle: only the owner decides who sees their info, so nobody can add themselves (no loophole).
+// Family & Carers: only the owner decides who sees their info, so nobody can add themselves (no loophole).
 export const OWNER_ONLY = ["/payments", "/chas", "/family"];
 export const OWNER_ONLY_WHY = {
   "/payments": "Bills and payment details stay in their own account, so no one else can move their money.",

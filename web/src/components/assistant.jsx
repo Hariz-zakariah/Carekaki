@@ -285,21 +285,21 @@ export function AssistantProvider({ children }) {
 
   const startFamily = () => {
     const { access, link, nickname, proxy } = getDemo();
-    if (proxy) return say(`Only ${nickname} can change their own Care Circle. Switch to your own info on Home to manage yours.`);
+    if (proxy) return say(`Only ${nickname} can choose who sees their info. Switch to your own info on Home to manage yours.`);
     if (link === "invited") {
       say(`${nickname} invited you to be their caregiver. You can accept it on this page.`);
-      runGuide("Care Circle", [{ label: "Opening Care Circle", go: "/family", pause: 1500 }]);
+      runGuide("Family & Carers", [{ label: "Opening Family & Carers", go: "/family", pause: 1500 }]);
       return;
     }
     const r = access.requests[0];
     if (!r) {
       say(`${access.people.map((p) => p.name).join(" and ") || "Nobody"} can see your info. Tap Add caregivers on this page to add someone, or Add new to look after someone.`);
-      runGuide("Care Circle", [{ label: "Opening Care Circle", go: "/family", pause: 1500 }]);
+      runGuide("Family & Carers", [{ label: "Opening Family & Carers", go: "/family", pause: 1500 }]);
       return;
     }
     setPending({ flow: "family", need: "confirm", id: r.id, name: r.name });
-    runGuide("Care Circle", [
-      { label: "Opening Care Circle", go: "/family" },
+    runGuide("Family & Carers", [
+      { label: "Opening Family & Carers", go: "/family" },
       { label: `${r.name}'s request`, target: '[data-ai="access-request"]', waitForUser: true },
     ]);
     say(`${r.name}, your ${r.relation.toLowerCase()}, wants to: ${PERMISSIONS.join(", ").toLowerCase()}. Allow?`, ["Allow", "Decline"]);
@@ -511,7 +511,7 @@ export function AssistantProvider({ children }) {
       return runGuide("Messages", [{ label: "Opening Messages", go: "/messages", pause: 1500 }]);
     }
     say(
-      "Sorry, I can't do that yet. I can book, move or cancel appointments, get a queue number, pay bills, refill medicines, read lab results, confirm medicine times, read your health summary, check CHAS and schemes, or manage family access.",
+      "Sorry, I can't do that yet. I can book, move or cancel appointments, get a queue number, pay bills, refill medicines, read lab results, confirm medicine times, read your health summary, check CHAS and schemes, or manage family and carers.",
       HELP_OPTIONS
     );
   };

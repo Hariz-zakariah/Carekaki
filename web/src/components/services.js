@@ -9,7 +9,7 @@ export const SERVICES = [
   { label: "Refill", icon: "pill", to: "/refill" },
   { label: "AI summary", icon: "heart", to: "/health" },
   { label: "CHAS", ownerOnly: true, icon: "id", to: "/chas" },
-  { label: "Family access", icon: "family", to: "/family", ownerOnly: true },
+  { label: "Family & Carers", icon: "family", to: "/family", ownerOnly: true },
   { label: "Schemes", icon: "shield", to: "/schemes" },
   { label: "Messages", icon: "chat", to: "/messages" },
 ];
