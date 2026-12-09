@@ -9,7 +9,7 @@ from sqlmodel import Session
 from ..models import Alert, OutboxMessage
 from .family import caregiver_of
 
-ICONS = {"emergency": "🚨", "symptom": "⚠️", "missed_dose": "💊", "question": "❓", "new_document": "📄"}
+ICONS = {"emergency": "🚨", "symptom": "⚠️", "missed_dose": "💊", "question": "❓", "new_document": "📄", "visit_note": "🩺"}
 
 
 def raise_alert(session: Session, family_id: int, kind: str, text: str,

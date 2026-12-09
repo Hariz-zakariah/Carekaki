@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from .config import get_settings
 from .db import get_engine, init_db
-from .routers import assistant, bot, calendar, hospital, demo, documents, medications, messages, reminders, schemes, today, ui_translate
+from .routers import assistant, bot, calendar, hospital, demo, documents, gp, medications, messages, reminders, schemes, today, ui_translate
 from .seed import seed_if_empty
 from .services import scheduler
 from .services.family import set_profile
@@ -41,7 +41,7 @@ async def choose_profile(request, call_next):
     return await call_next(request)
 
 
-for module in (today, reminders, calendar, assistant, hospital, documents, medications, messages, schemes, demo, bot, ui_translate):
+for module in (today, reminders, calendar, assistant, hospital, documents, medications, messages, schemes, demo, bot, ui_translate, gp):
     app.include_router(module.router)
 
 

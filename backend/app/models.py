@@ -27,6 +27,9 @@ class Senior(SQLModel, table=True):
     adl_help_count: int = 0                # daily activities needing help (0-6)
     household_income_per_person: int = 0   # S$ per month
     lives_with_caregiver: bool = True
+    # Her GP clinic may read her Carekaki summary (medicines, doses, what she reported).
+    # On by default: she agrees once at setup and can turn it off. None (older rows) counts as on.
+    share_with_gp: Optional[bool] = True
 
 
 class Caregiver(SQLModel, table=True):
@@ -132,6 +135,17 @@ class Alert(SQLModel, table=True):
     emergency: bool = False
     link: Optional[str] = None
     read: bool = False
+    created_at: NaiveDatetime = Field(default_factory=now)
+
+
+class VisitNote(SQLModel, table=True):
+    """What the GP wrote after seeing her. Sent to the caregiver (English) and to her (her language)."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    family_id: int = Field(foreign_key="family.id")
+    appointment_id: Optional[int] = None
+    clinic: str
+    doctor: str
+    text: str                              # as the doctor wrote it (English)
     created_at: NaiveDatetime = Field(default_factory=now)
 
 

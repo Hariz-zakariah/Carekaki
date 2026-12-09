@@ -10,6 +10,7 @@ import re
 from datetime import date, datetime, time, timedelta
 
 CLINICS = [
+    "Kaki Family Clinic",  # neighbourhood GP (synthetic); its own slot limits, see services/gp.py
     "Bedok Polyclinic",
     "Tampines Polyclinic",
     "Pasir Ris Polyclinic",
@@ -72,6 +73,8 @@ def find_clinic(text: str) -> str:
             return clinic
     if re.search(r"\bcgh\b|changi", t):
         return "Changi General Hospital"
+    if re.search(r"\bgp\b|family clinic|klinik keluarga|dr lim|doktor lim", t):
+        return "Kaki Family Clinic"
     return ""
 
 
@@ -186,11 +189,15 @@ def _clash(starts: datetime, booked: list[tuple[datetime, datetime, str]]) -> st
     return ""
 
 
-def _free(clinic: str, starts: datetime, booked, now: datetime) -> bool:
-    return starts > now and is_open(starts) and not is_full(clinic, starts) and not _clash(starts, booked)
+def _free(clinic: str, starts: datetime, booked, now: datetime, full=None) -> bool:
+    full = full or is_full
+    return starts > now and is_open(starts) and not full(clinic, starts) and not _clash(starts, booked)
 
 
-def check_slot(clinic: str, starts: datetime, booked: list[tuple[datetime, datetime, str]], now: datetime) -> dict:
+def check_slot(clinic: str, starts: datetime, booked: list[tuple[datetime, datetime, str]], now: datetime,
+               full=None) -> dict:
+    """full(clinic, starts) -> bool; defaults to the made-up rule. The GP passes its real slot count."""
+    full = full or is_full
     """Is this visit possible? If not, say why and suggest the 3 nearest free times."""
     reason = ""
     if starts <= now:
@@ -201,7 +208,7 @@ def check_slot(clinic: str, starts: datetime, booked: list[tuple[datetime, datet
         clash = _clash(starts, booked)
         if clash:
             reason = f"There is already '{clash}' at that time."
-        elif is_full(clinic, starts):
+        elif full(clinic, starts):
             reason = f"{clinic} is fully booked at that time."
     if not reason:
         return {"available": True, "reason": "", "suggestions": []}
@@ -213,7 +220,7 @@ def check_slot(clinic: str, starts: datetime, booked: list[tuple[datetime, datet
         hours = sorted(range(7, 18), key=lambda h: abs(h - starts.hour))  # nearest hour first
         for h in hours:
             cand = datetime.combine(d, time(h, 0))
-            if cand != starts and _free(clinic, cand, booked, now):
+            if cand != starts and _free(clinic, cand, booked, now, full):
                 suggestions.append(cand)
             if len(suggestions) == 3:
                 break
