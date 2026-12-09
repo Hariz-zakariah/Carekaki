@@ -30,7 +30,7 @@ export function Badge({ count, className = "" }) {
   return (
     <span
       aria-label={`${count} ${count === 1 ? "item needs" : "items need"} your attention`}
-      className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold leading-none text-white ring-2 ring-white ${className}`}
+      className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1d6fa8] px-1.5 text-[11px] font-bold leading-none text-white ${className}`}
     >
       {count > 9 ? "9+" : count}
     </span>
