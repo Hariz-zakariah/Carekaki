@@ -10,11 +10,25 @@ import copy
 import itertools
 from datetime import date, datetime, timedelta
 
+from .family import current_profile
+
 _ref = itertools.count(4821)
 
 
 def _start_state(today: date) -> dict:
     d = lambda days: (today - timedelta(days=days)).isoformat()  # noqa: E731
+    if current_profile() == "daniel":
+        return {
+            "bills": [
+                {"id": 1, "institution": "Tampines Polyclinic", "date": d(12), "description": "Consultation (flu) and medicines",
+                 "amount": 14.60, "status": "due", "due_date": (today + timedelta(days=18)).isoformat()},
+                {"id": 2, "institution": "Tampines Polyclinic", "date": d(200), "description": "Vaccination",
+                 "amount": 9.80, "status": "paid", "paid_on": d(198), "method": "Card", "receipt": "RC-3911"},
+            ],
+            "refills": [],
+            "queue": {},
+            "healthier_sg": {"enrolled": False, "clinic": "", "health_plan": "Opens to residents aged 40 and above"},
+        }
     return {
         "bills": [
             {"id": 1, "institution": "Bedok Polyclinic", "date": d(1), "description": "Consultation and medicines",
@@ -30,19 +44,18 @@ def _start_state(today: date) -> dict:
     }
 
 
-_STATE: dict | None = None
+_STATE: dict[str, dict] = {}  # one per profile
 
 
 def state(today: date) -> dict:
-    global _STATE
-    if _STATE is None:
-        _STATE = _start_state(today)
-    return _STATE
+    profile = current_profile()
+    if profile not in _STATE:
+        _STATE[profile] = _start_state(today)
+    return _STATE[profile]
 
 
 def reset() -> None:
-    global _STATE
-    _STATE = None
+    _STATE.clear()
 
 
 # ---------------------------------------------------------------- bills
@@ -87,6 +100,25 @@ def register_queue(today: date, appt_id: int, starts_at: datetime) -> dict:
 # ---------------------------------------------------------------- health records
 def health_records(today: date) -> dict:
     d = lambda days: (today - timedelta(days=days)).isoformat()  # noqa: E731
+    if current_profile() == "daniel":
+        return {
+            "sample_data": True,
+            "labs": [
+                {"test": "LDL cholesterol", "unit": "mmol/L", "target": "below 3.4", "good_below": 3.4,
+                 "results": [{"date": d(740), "value": 3.3}, {"date": d(375), "value": 3.2}, {"date": d(12), "value": 3.0}]},
+                {"test": "Blood pressure (top number)", "unit": "mmHg", "target": "below 130", "good_below": 130,
+                 "results": [{"date": d(740), "value": 126}, {"date": d(375), "value": 124}, {"date": d(12), "value": 121}]},
+            ],
+            "immunisations": [
+                {"vaccine": "Influenza (flu)", "date": d(200), "where": "Tampines Polyclinic", "next_due": (today + timedelta(days=165)).isoformat()},
+                {"vaccine": "Tdap (tetanus, diphtheria, whooping cough)", "date": d(1500), "where": "Tampines Polyclinic", "next_due": ""},
+            ],
+            "screenings": [{"name": "Health screening (blood test, BMI)", "date": d(375), "result": "Normal", "where": "Tampines Polyclinic"}],
+            "radiology": [],
+            "discharge": [],
+            "medical_certificates": [{"from": d(12), "to": d(11), "issued_by": "Tampines Polyclinic", "ref": "MC-58210"}],
+            "drug_allergies": [],
+        }
     labs = [
         {"test": "HbA1c (diabetes control)", "unit": "%", "target": "below 7.0", "good_below": 7.0,
          "results": [{"date": d(370), "value": 8.1}, {"date": d(250), "value": 7.6}, {"date": d(130), "value": 7.4}, {"date": d(10), "value": 7.1}]},
@@ -121,6 +153,12 @@ def health_records(today: date) -> dict:
 
 
 def chas(today: date) -> dict:
+    if current_profile() == "daniel":
+        return {
+            "sample_data": True, "card": "CHAS Green", "valid_until": date(today.year + 1, 3, 31).isoformat(),
+            "pioneer_or_merdeka": "Not applicable",
+            "note": "Sample only. Real tier and subsidies come from the CHAS card and the clinic bill.",
+        }
     return {
         "sample_data": True,
         "card": "CHAS Orange",  # made up for the demo

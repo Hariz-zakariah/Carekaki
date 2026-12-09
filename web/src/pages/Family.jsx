@@ -6,8 +6,10 @@ import { Link } from "react-router-dom";
 import { Button, Card, PageHeader } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import { useAssistant } from "../components/assistant.jsx";
+import StatusLight from "../components/StatusLight.jsx";
 import {
   PERMISSIONS,
+  accessStatus,
   allowRequest,
   danielAllowed,
   danielRequested,
@@ -40,8 +42,9 @@ function QrCard({ title, text }) {
 }
 
 function DanielView({ access }) {
-  const allowed = danielAllowed(access);
-  const waiting = danielRequested(access);
+  const status = accessStatus(access);
+  const allowed = status === "allowed";
+  const waiting = status === "pending";
   return (
     <>
       <PageHeader title="People you care for" subtitle="Daniel's phone" />
@@ -49,22 +52,21 @@ function DanielView({ access }) {
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-lg font-extrabold text-brand">G</span>
           <div className="flex-1">
-            <p className="text-[17px] font-extrabold">Grandma (Siti Aminah)</p>
-            <p className="text-[13px] text-muted">
-              {allowed ? "You have access" : waiting ? "Waiting for her to allow" : "No access yet"}
+            <p className="flex items-center gap-2 text-[17px] font-extrabold">
+              Grandma (Siti Aminah) <StatusLight status={status} />
             </p>
           </div>
         </div>
         <div className="mt-3">
           {allowed ? (
             <Link to="/" className="flex h-12 items-center justify-center rounded-full bg-brand font-bold text-white">
-              View her info
+              Go to Home to view her info
             </Link>
           ) : waiting ? (
             <p className="rounded-xl bg-mist p-3 text-sm text-muted">She will see your request in her Carekaki app and can tap Allow.</p>
           ) : (
             <Button className="h-12 w-full text-base" onClick={requestAccess}>
-              Ask for access
+              {status === "rejected" ? "Ask again" : "Ask for access"}
             </Button>
           )}
         </div>

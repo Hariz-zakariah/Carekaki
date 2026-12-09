@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 const PHONE = "carekaki-phone";
 const ACCESS = "carekaki-access";
+const VIEWING = "carekaki-viewing"; // on Daniel's phone: "me" or "senior" (Grandma)
 
 export const START_ACCESS = {
   requests: [{ id: 1, name: "Daniel Tan", relation: "Grandson", at: "7:52 pm" }],
@@ -26,7 +27,8 @@ let cache = { raw: null, value: null };
 function snapshot() {
   const phone = localStorage.getItem(PHONE) || "grandma";
   const rawAccess = localStorage.getItem(ACCESS) || "";
-  const raw = `${phone}|${rawAccess}`;
+  const viewing = localStorage.getItem(VIEWING) || "me";
+  const raw = `${phone}|${viewing}|${rawAccess}`;
   if (raw !== cache.raw) {
     let access = START_ACCESS;
     try {
@@ -34,7 +36,13 @@ function snapshot() {
     } catch {
       access = START_ACCESS;
     }
-    cache = { raw, value: { phone, access } };
+    const allowed = access.people.some((p) => p.name.startsWith("Daniel"));
+    // Whose data the app shows: Grandma's phone -> Grandma. Daniel's phone -> his own,
+    // or Grandma's once she has allowed him and he switched to her.
+    const subject = phone === "grandma" || (viewing === "senior" && allowed) ? "grandma" : "daniel";
+    // proxy = Daniel is looking at Grandma's account from his phone. Some things stay hers alone.
+    const proxy = phone === "daniel" && subject === "grandma";
+    cache = { raw, value: { phone, access, viewing, subject, proxy } };
   }
   return cache.value;
 }
@@ -55,6 +63,28 @@ export const getDemo = snapshot;
 
 export function setPhone(phone) {
   localStorage.setItem(PHONE, phone);
+  emit();
+}
+
+// Logged-in account: "grandma" (Siti Aminah) or "daniel" (Daniel Tan). null = logged out.
+export const loggedIn = () => localStorage.getItem(PHONE);
+
+export function login(phone) {
+  localStorage.setItem(PHONE, phone);
+  localStorage.setItem(VIEWING, "me"); // always start on your own info
+  sessionStorage.setItem("carekaki-unlocked", "1");
+  emit();
+}
+
+export function logout() {
+  localStorage.removeItem(PHONE);
+  localStorage.removeItem(VIEWING);
+  sessionStorage.removeItem("carekaki-unlocked");
+  window.location.assign("/"); // fresh start: clears the chat and every page
+}
+
+export function setViewing(viewing) {
+  localStorage.setItem(VIEWING, viewing);
   emit();
 }
 
@@ -80,7 +110,20 @@ export function allowRequest(id) {
 
 export function declineRequest(id) {
   const { access } = snapshot();
-  saveAccess({ ...access, requests: access.requests.filter((x) => x.id !== id) });
+  const r = access.requests.find((x) => x.id === id);
+  saveAccess({
+    ...access,
+    requests: access.requests.filter((x) => x.id !== id),
+    declined: r ? [...(access.declined || []).filter((n) => n !== r.name), r.name] : access.declined || [],
+  });
+}
+
+// Daniel's access to Grandma's info: "allowed" (green) | "pending" (yellow) | "rejected" | "none" (red).
+export function accessStatus(access) {
+  if (danielAllowed(access)) return "allowed";
+  if (danielRequested(access)) return "pending";
+  if ((access.declined || []).some((n) => n.startsWith("Daniel"))) return "rejected";
+  return "none";
 }
 
 export function removePerson(id) {
@@ -93,9 +136,17 @@ export function requestAccess() {
   const { access } = snapshot();
   if (danielAllowed(access) || danielRequested(access)) return;
   const at = new Date().toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
-  saveAccess({ ...access, requests: [...access.requests, { id: Date.now(), name: "Daniel Tan", relation: "Grandson", at }] });
+  saveAccess({
+    ...access,
+    requests: [...access.requests, { id: Date.now(), name: "Daniel Tan", relation: "Grandson", at }],
+    declined: (access.declined || []).filter((n) => !n.startsWith("Daniel")),
+  });
 }
 
 export function resetAccess() {
   saveAccess(START_ACCESS);
 }
+
+// Pages only the account owner can use. A caregiver viewing Grandma sees them greyed out.
+// (Payments: her money. Family access: only she decides who sees her info, no loophole.)
+export const OWNER_ONLY = ["/payments", "/family"];

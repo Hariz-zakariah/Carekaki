@@ -2,9 +2,11 @@ import { Link } from "react-router-dom";
 import { Icon } from "./icons.jsx";
 import { HOME_SERVICES, SERVICES } from "./services.js";
 import { useAssistant } from "./assistant.jsx";
+import { useDemo } from "./demoState.js";
 
 export default function ServiceGrid({ all = false }) {
   const assistant = useAssistant();
+  const { proxy } = useDemo();
   const tile = (s) => (
     <>
       <span className="flex h-13 w-13 items-center justify-center rounded-2xl bg-white text-brand shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
@@ -16,7 +18,16 @@ export default function ServiceGrid({ all = false }) {
   return (
     <div className="grid grid-cols-4 gap-x-2 gap-y-4">
       {(all ? SERVICES : HOME_SERVICES).map((s) =>
-        s.ask ? (
+        proxy && s.ownerOnly ? (
+          <div
+            key={s.label}
+            aria-disabled="true"
+            title="Only Grandma can use this in her own account"
+            className="flex cursor-not-allowed flex-col items-center gap-1.5 opacity-35 grayscale"
+          >
+            {tile(s)}
+          </div>
+        ) : s.ask ? (
           <button
             key={s.label}
             onClick={() => {

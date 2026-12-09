@@ -5,8 +5,11 @@ export default function Services() {
   return (
     <>
       <PageHeader title="Services" back={null} />
-      <ServiceGrid all />
-      <p className="pt-2 text-sm text-muted">
+      {/* pt-6: more breathing room under the header bar */}
+      <div className="pt-6">
+        <ServiceGrid all />
+      </div>
+      <p className="pt-4 text-sm text-muted">
         Not sure where something is? Tap <b>Ask Carekaki</b> and say what you need.
       </p>
     </>

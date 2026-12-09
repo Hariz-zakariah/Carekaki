@@ -11,6 +11,7 @@ from .db import get_engine, init_db
 from .routers import assistant, bot, calendar, hospital, demo, documents, medications, messages, reminders, schemes, today
 from .seed import seed_if_empty
 from .services import scheduler
+from .services.family import set_profile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -30,6 +31,15 @@ app = FastAPI(title="Carekaki API", version="0.1.0", lifespan=lifespan)
 
 # Open CORS for the hackathon (phone on the same Wi-Fi). Lock this down before any real launch.
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+
+@app.middleware("http")
+async def choose_profile(request, call_next):
+    """Whose data this request is about: X-Profile: grandma | daniel (default grandma)."""
+    set_profile(request.headers.get("x-profile"))
+    return await call_next(request)
+
 
 for module in (today, reminders, calendar, assistant, hospital, documents, medications, messages, schemes, demo, bot):
     app.include_router(module.router)

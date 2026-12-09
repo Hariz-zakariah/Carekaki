@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home.jsx";
 import Medicines from "./pages/Today.jsx";
 import CalendarPage from "./pages/Calendar.jsx";
@@ -17,13 +17,14 @@ import Refill from "./pages/Refill.jsx";
 import HealthRecords from "./pages/HealthRecords.jsx";
 import Chas from "./pages/Chas.jsx";
 import LockScreen from "./components/LockScreen.jsx";
+import LoginScreen from "./components/LoginScreen.jsx";
 import { AssistantProvider } from "./components/assistant.jsx";
+import { OWNER_ONLY, loggedIn, useDemo } from "./components/demoState.js";
+import { LockedNotice, OwnerOnlyNotice } from "./components/ViewingBar.jsx";
 import { Icon } from "./components/icons.jsx";
 
 const NAV = [
   { to: "/", label: "Home", icon: "home" },
-  { to: "/calendar", label: "Calendar", icon: "calendar" },
-  { to: "/health-records", label: "Records", icon: "records" },
   { to: "/services", label: "Services", icon: "services" },
   { to: "/profile", label: "Profile", icon: "profile" },
 ];
@@ -32,15 +33,26 @@ export default function App() {
   const [unlocked, setUnlocked] = useState(
     sessionStorage.getItem("carekaki-unlocked") === "1" || localStorage.getItem("carekaki-lock") === "off"
   );
+  const { subject, phone, viewing, access, proxy } = useDemo();
+  const { pathname } = useLocation();
+  // Daniel chose "Viewing: Grandma" but she hasn't allowed it yet: show why, not his own data.
+  const waiting = phone === "daniel" && viewing === "senior" && subject !== "grandma";
   const unlock = () => {
     sessionStorage.setItem("carekaki-unlocked", "1");
     setUnlocked(true);
   };
+  if (!loggedIn()) return <LoginScreen onLogin={() => setUnlocked(true)} />;
   if (!unlocked) return <LockScreen onUnlock={unlock} />;
   return (
     <AssistantProvider>
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-mist">
-        <main className="flex-1 space-y-4 p-4 pb-40">
+        {/* key: switching phone or "Viewing" reloads every page with the right person's data */}
+        <main key={subject} className="flex-1 space-y-4 p-4 pb-40">
+          {waiting && pathname !== "/" && !["/profile", "/family", "/services"].includes(pathname) ? (
+            <LockedNotice access={access} />
+          ) : proxy && OWNER_ONLY.includes(pathname) ? (
+            <OwnerOnlyNotice />
+          ) : (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/medicines" element={<Medicines />} />
@@ -59,11 +71,12 @@ export default function App() {
             <Route path="/health-records" element={<HealthRecords />} />
             <Route path="/chas" element={<Chas />} />
           </Routes>
+          )}
         </main>
 
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
+          className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-xl grid-cols-3 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
         >
           {NAV.map((n) => (
             <NavLink

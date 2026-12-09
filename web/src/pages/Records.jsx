@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, fmtDay } from "../api.js";
 import { Card, Chip, ErrorNote, useApi } from "../components/ui.jsx";
 
-export default function Records() {
+export default function Records({ embedded = false }) {
   const { data, error } = useApi("/documents");
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -28,7 +28,7 @@ export default function Records() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Medical records</h1>
+      {!embedded && <h1 className="text-2xl font-bold">Medical records</h1>}
       <Card title="Upload the latest record">
         <p className="mb-3 text-sm text-stone-600">
           Prescription, discharge summary, doctor's memo or medicine label. Photo or PDF.
