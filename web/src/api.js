@@ -1,9 +1,14 @@
 import { getDemo } from "./components/demoState.js";
 
-// The backend runs on port 8000 of the same computer that serves this page.
-// On a phone over Wi-Fi, location.hostname is the laptop's IP, so this still works.
-export const API_URL =
-  import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:8000`;
+// Locally, the backend runs on port 8000 of the same computer that serves this page
+// (on a phone over Wi-Fi, location.hostname is the laptop's IP, so this still works).
+// Online (Render), VITE_API_URL is the backend's address; a bare host name gets https:// added.
+const configured = import.meta.env.VITE_API_URL;
+export const API_URL = configured
+  ? /^https?:\/\//.test(configured)
+    ? configured
+    : `https://${configured}`
+  : `${window.location.protocol}//${window.location.hostname}:8000`;
 
 export async function api(path, { method = "GET", body, form, timeout = 30000 } = {}) {
   // X-Profile tells the backend whose data to use (grandma | daniel).

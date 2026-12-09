@@ -1,0 +1,45 @@
+# Deploys Carekaki on Render (render.com) from this repo: New > Blueprint > pick the repo.
+# Two services: the FastAPI backend and the React web app. Synthetic data only.
+# Free plan: the backend sleeps after 15 minutes idle, so the first load can take about a minute,
+# and its database resets when it restarts (it is re-seeded with the sample data).
+services:
+  - type: web
+    name: carekaki-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /today
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: AI_PROVIDER
+        value: mock            # change to gemini once GEMINI_API_KEY is set in the Render dashboard
+      - key: GEMINI_API_KEY
+        sync: false            # paste your key in the Render dashboard, never in this file
+      - key: GEMINI_MODEL
+        sync: false
+      - key: SCHEDULER
+        value: "on"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false            # optional: the Telegram bot is not deployed here
+
+  - type: web
+    name: carekaki
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: carekaki-api
+          property: host       # e.g. carekaki-api.onrender.com (api.js adds https://)
+    routes:
+      - type: rewrite          # every page (/, /gp, /family...) is served by the React app
+        source: /*
+        destination: /index.html
