@@ -69,13 +69,8 @@ export default function Home() {
         <LogoArc size={340} className="-right-28 -top-16" />
         <div className="relative flex items-center justify-between">
           <Logo size={34} onDark />
-          {/* Bell opens a list of what's waiting; the gear opens Settings. */}
-          <div className="flex items-center gap-2">
-            <NotificationsButton />
-            <Link to="/settings" aria-label={t("settings")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
-              <Icon name="settings" size={22} />
-            </Link>
-          </div>
+          {/* Bell opens a list of what's waiting. (Settings is in Profile.) */}
+          <NotificationsButton />
         </div>
         <div className="relative">
           <p className="text-sm font-semibold text-gold">{fmtDay(data.date)}</p>
