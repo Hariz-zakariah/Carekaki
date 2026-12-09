@@ -7,7 +7,7 @@ import { ErrorNote, useApi } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import ServiceGrid from "../components/ServiceGrid.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
-import { accessStatus, danielAllowed, requestAccess, setViewing, useDemo } from "../components/demoState.js";
+import { ACCOUNTS, setViewing, useDemo } from "../components/demoState.js";
 import StatusLight from "../components/StatusLight.jsx";
 import { Badge, useBadges } from "../components/badges.jsx";
 
@@ -45,7 +45,7 @@ export default function Home() {
   // Stage controls for the live demo (send a reminder now, fake a reply...). Only with ?demo=1 in the address.
   const demo = params.get("demo") === "1";
   const [menu, setMenu] = useState(false);
-  const { phone, access, viewing, proxy } = useDemo();
+  const { phone, other, access, link, allowed, nickname, viewing, proxy } = useDemo();
   const { total } = useBadges();
   const bills = useApi("/bills", { poll: 8000 });
   const refills = useApi("/refills");
@@ -54,19 +54,20 @@ export default function Home() {
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-muted">Loading…</p>;
 
-  const isGrandma = phone !== "daniel";
-  const allowed = danielAllowed(access);
-  // On Grandma's phone she sees her own info. On Daniel's phone he sees hers only once she allowed it.
-  // Grandma's phone: her own data. Daniel's phone: his own data ("Me"), or Grandma's once she allowed it.
-  const show = isGrandma || viewing !== "senior" ? "own" : allowed ? "senior" : "locked";
-  const userName = isGrandma ? "Aminah" : "Daniel";
+  // Either account can look after the other. You see your own data ("Me"),
+  // or theirs once they've allowed you and you switched to them.
+  const show = viewing !== "senior" ? "own" : allowed ? "senior" : "locked";
+  const userName = phone === "daniel" ? "Daniel" : "Aminah";
+  const them = ACCOUNTS[other];
+  const w = them.her ? { they: "she", them: "her" } : { they: "he", them: "him" };
+  const linkText = { pending: `Request sent, waiting for ${w.them}`, invited: `${w.they[0].toUpperCase()}${w.they.slice(1)} invited you. Tap to accept`, rejected: `${w.they[0].toUpperCase()}${w.they.slice(1)} declined your request` };
   const pick = (v) => {
     setViewing(v);
     setMenu(false);
   };
   const dismiss = (id) => api(`/alerts/${id}/read`, { method: "POST" }).then(reload);
   const next = data.reminders.find((r) => r.status === "scheduled" || r.status === "sent");
-  const viewingName = show === "own" ? "Me" : "Grandma";
+  const viewingName = show === "own" ? "Me" : nickname;
 
   return (
     <>
@@ -84,7 +85,7 @@ export default function Home() {
             {greeting()}, {userName}
           </h1>
         </div>
-        {!isGrandma && <div className="relative">
+        <div className="relative">
           <button
             onClick={() => setMenu(!menu)}
             aria-expanded={menu}
@@ -98,21 +99,21 @@ export default function Home() {
           {menu && (
             <div className="absolute left-0 top-12 z-20 w-64 rounded-2xl bg-white text-ink shadow-lg [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">
               <button onClick={() => pick("me")} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                Me (Daniel)
+                Me ({userName})
               </button>
-              {/* Like a friend request: she only becomes viewable once she accepts. */}
-              {accessStatus(access) === "allowed" ? (
+              {/* Like a friend request: they only become viewable once they accept. */}
+              {link === "allowed" ? (
                 <button onClick={() => pick("senior")} className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                  Grandma (Siti Aminah)
+                  {nickname} ({them.name})
                   <StatusLight status="allowed" />
                 </button>
-              ) : accessStatus(access) !== "none" ? (
+              ) : link !== "none" ? (
                 <Link to="/family" className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm text-muted">
                   <span>
-                    Grandma (Siti Aminah)
-                    <span className="block text-xs">{accessStatus(access) === "pending" ? "Request sent, waiting for her" : "She declined your request"}</span>
+                    {nickname} ({them.name})
+                    <span className="block text-xs">{linkText[link]}</span>
                   </span>
-                  <StatusLight status={accessStatus(access)} />
+                  <StatusLight status={link} />
                 </Link>
               ) : null}
               <Link to="/family" className="block border-t border-mist px-4 py-3 text-sm font-bold text-brand">
@@ -120,35 +121,34 @@ export default function Home() {
               </Link>
             </div>
           )}
-        </div>}
+        </div>
       </header>
 
       {show === "locked" && (
         <div className="space-y-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
           <p className="flex items-center gap-2 font-bold">
-            <StatusLight status={accessStatus(access)} />
-            {accessStatus(access) === "rejected" ? "Grandma declined your request" : "Grandma hasn't given you access yet"}
+            <StatusLight status={link} />
+            {nickname} hasn't given you access
           </p>
-          <p className="text-sm text-muted">
-            {accessStatus(access) === "pending"
-              ? "Your request is waiting. She will see it in her Carekaki app and can tap Allow."
-              : "Ask her for access. She approves it with one tap in her own app."}
-          </p>
-          {accessStatus(access) !== "pending" && (
-            <button onClick={requestAccess} className="h-11 rounded-full bg-brand px-5 font-bold text-white">
-              {accessStatus(access) === "rejected" ? "Ask again" : "Ask for access"}
-            </button>
-          )}
-          <p className="text-xs text-muted">Demo: log out, log in as <b>aminah</b>, then allow it under Family access.</p>
+          <Link to="/family" className="inline-flex h-11 items-center rounded-full bg-brand px-5 font-bold text-white">
+            Open Care Circle
+          </Link>
         </div>
       )}
       {(show === "own" || show === "senior") && (
         <>
           <section className="space-y-2.5">
             <h2 className="font-bold">Needing your attention</h2>
-            {isGrandma &&
+            {link === "invited" && (
+              <AttentionRow icon="family" tone="info" title={`${them.name} invited you to be ${w.them === "her" ? "her" : "his"} caregiver`} sub="Accept or decline in Care Circle">
+                <Link to="/family" className={pill}>
+                  Review
+                </Link>
+              </AttentionRow>
+            )}
+            {!proxy &&
               access.requests.map((r) => (
-                <AttentionRow key={`r${r.id}`} icon="family" tone="info" title={`${r.name} wants access`} sub="To view your health info">
+                <AttentionRow key={`r${r.id}`} icon="family" tone="info" title={`${r.name} wants to be your caregiver`} sub="To help with your health info">
                   <Link to="/family" className={pill}>
                     Review
                   </Link>
@@ -181,7 +181,7 @@ export default function Home() {
                   </Link>
                 </AttentionRow>
               ))}
-            {(isGrandma ? access.requests.length : show === "senior" ? data.alerts.length : 0) === 0 && data.drafts_to_review.length === 0 && (proxy || !bills.data?.total_due) && (
+            {(proxy ? data.alerts.length : access.requests.length + (link === "invited" ? 1 : 0)) === 0 && data.drafts_to_review.length === 0 && (proxy || !bills.data?.total_due) && (
               <p className="text-sm text-muted">All good. Nothing needs you right now.</p>
             )}
             {show === "senior" && data.alerts.map((a) => (

@@ -4,9 +4,9 @@ import { useApi } from "./ui.jsx";
 import { useDemo } from "./demoState.js";
 
 export function useBadges() {
-  const { phone, access, proxy, viewing, subject } = useDemo();
+  const { access, link, proxy, viewing } = useDemo();
   // Daniel picked "Viewing: Grandma" but she hasn't allowed it: nothing of hers (or his) to show.
-  const locked = phone === "daniel" && viewing === "senior" && subject !== "grandma";
+  const locked = viewing === "senior" && !proxy;
   const today = useApi("/today", { poll: 10000 });
   const bills = useApi("/bills", { poll: 10000 });
   const refills = useApi("/refills", { poll: 30000 });
@@ -17,7 +17,8 @@ export function useBadges() {
     "/payments": proxy ? 0 : (bills.data?.bills || []).filter((b) => b.status === "due").length,
     "/refill": (refills.data?.medicines || []).filter((m) => m.days_left <= 7).length,
     "/appointments": (appts.data || []).filter((a) => a.can_register && !a.queue).length,
-    "/family": phone === "grandma" ? access.requests.length : 0, // only the owner can act on requests
+    // Requests to be my caregiver, plus an invite for me to be someone's caregiver.
+    "/family": access.requests.length + (link === "invited" ? 1 : 0),
   };
   if (locked) Object.keys(counts).forEach((k) => (counts[k] = 0));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);

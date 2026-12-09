@@ -36,8 +36,8 @@ export default function App() {
   );
   const { subject, phone, viewing, access, proxy } = useDemo();
   const { pathname } = useLocation();
-  // Daniel chose "Viewing: Grandma" but she hasn't allowed it yet: show why, not his own data.
-  const waiting = phone === "daniel" && viewing === "senior" && subject !== "grandma";
+  // Picked someone in "Viewing" who hasn't allowed it: show why, not your own data.
+  const waiting = viewing === "senior" && !proxy;
   const unlock = () => {
     sessionStorage.setItem("carekaki-unlocked", "1");
     setUnlocked(true);
@@ -50,7 +50,7 @@ export default function App() {
         {/* key: switching phone or "Viewing" reloads every page with the right person's data */}
         <main key={subject} className="flex-1 space-y-4 p-4 pb-40">
           {waiting && pathname !== "/" && !["/profile", "/family", "/services"].includes(pathname) ? (
-            <LockedNotice access={access} />
+            <LockedNotice />
           ) : proxy && OWNER_ONLY.includes(pathname) ? (
             <OwnerOnlyNotice />
           ) : (

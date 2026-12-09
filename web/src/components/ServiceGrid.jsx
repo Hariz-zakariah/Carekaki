@@ -7,7 +7,7 @@ import { Badge, useBadges } from "./badges.jsx";
 
 export default function ServiceGrid({ all = false }) {
   const assistant = useAssistant();
-  const { proxy } = useDemo();
+  const { proxy, nickname } = useDemo();
   const { counts } = useBadges();
   const tile = (s) => (
     <>
@@ -25,7 +25,7 @@ export default function ServiceGrid({ all = false }) {
           <div
             key={s.label}
             aria-disabled="true"
-            title="Only Grandma can use this in her own account"
+            title={`Only ${nickname} can use this in their own account`}
             className="flex cursor-not-allowed flex-col items-center gap-1.5 opacity-35 grayscale"
           >
             {tile(s)}

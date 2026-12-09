@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { api, fmtDay, fmtTime } from "../api.js";
 import { Icon } from "./icons.jsx";
 import { buildPoints } from "./summary.js";
-import { PERMISSIONS, danielAllowed, danielRequested, declineRequest, getDemo, requestAccess } from "./demoState.js";
+import { PERMISSIONS, declineRequest, getDemo } from "./demoState.js";
 
 const AssistantCtx = createContext(null);
 export const useAssistant = () => useContext(AssistantCtx);
@@ -284,27 +284,22 @@ export function AssistantProvider({ children }) {
   };
 
   const startFamily = () => {
-    const { phone, access, proxy } = getDemo();
-    if (proxy) return say("Family access can only be changed by Grandma in her own account. Switch to your own info on Home to manage yours.");
-    if (phone === "daniel") {
-      if (danielAllowed(access)) say("You already have access to Grandma's info. Choose her at the top of Home.");
-      else if (danielRequested(access)) say("Your request is waiting for Grandma to allow it.");
-      else {
-        requestAccess();
-        say("I've sent Grandma a request. She will see it in her app and can tap Allow.");
-      }
-      runGuide("Family access", [{ label: "Opening Family access", go: "/family", pause: 1500 }]);
+    const { access, link, nickname, proxy } = getDemo();
+    if (proxy) return say(`Only ${nickname} can change their own Care Circle. Switch to your own info on Home to manage yours.`);
+    if (link === "invited") {
+      say(`${nickname} invited you to be their caregiver. You can accept it on this page.`);
+      runGuide("Care Circle", [{ label: "Opening Care Circle", go: "/family", pause: 1500 }]);
       return;
     }
     const r = access.requests[0];
     if (!r) {
-      say(`${access.people.map((p) => p.name).join(" and ") || "Nobody"} can see your info. To add someone, let them scan your QR code on this page.`);
-      runGuide("Family access", [{ label: "Opening Family access", go: "/family", pause: 1500 }]);
+      say(`${access.people.map((p) => p.name).join(" and ") || "Nobody"} can see your info. Tap Add caregivers on this page to add someone, or Add new to look after someone.`);
+      runGuide("Care Circle", [{ label: "Opening Care Circle", go: "/family", pause: 1500 }]);
       return;
     }
     setPending({ flow: "family", need: "confirm", id: r.id, name: r.name });
-    runGuide("Family access", [
-      { label: "Opening Family access", go: "/family" },
+    runGuide("Care Circle", [
+      { label: "Opening Care Circle", go: "/family" },
       { label: `${r.name}'s request`, target: '[data-ai="access-request"]', waitForUser: true },
     ]);
     say(`${r.name}, your ${r.relation.toLowerCase()}, wants to: ${PERMISSIONS.join(", ").toLowerCase()}. Allow?`, ["Allow", "Decline"]);
@@ -318,7 +313,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startPay = async () => {
-    if (getDemo().proxy) return say("Bills can only be paid from Grandma's own account. Switch to your own info on Home to pay yours.");
+    if (getDemo().proxy) return say(`Bills can only be paid from ${getDemo().nickname}'s own account. Switch to your own info on Home to pay yours.`);
     const res = await api("/bills");
     const due = res.bills.filter((b) => b.status === "due");
     if (!due.length) return say("There are no bills to pay. Everything is paid.");
@@ -446,7 +441,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startChas = async () => {
-    if (getDemo().proxy) return say("Grandma's CHAS card shows her NRIC, so only she can open it in her own account. Switch to your own info on Home to see yours.");
+    if (getDemo().proxy) return say(`${getDemo().nickname}'s CHAS card shows their NRIC, so only they can open it in their own account. Switch to your own info on Home to see yours.`);
     const c = await api("/chas");
     say(
       `This sample profile has a ${c.card} card, valid until ${fmtDay(c.valid_until)}, and ${c.pioneer_or_merdeka} benefits. ` +
