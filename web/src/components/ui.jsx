@@ -108,3 +108,14 @@ export function PageHeader({ title, subtitle, back }) {
     </header>
   );
 }
+
+// Section title with a small gold bar (Grand evening touch).
+export function SectionTitle({ children, right }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="h-4 w-1 rounded-full bg-[#e8a33d]" aria-hidden="true" />
+      <h2 className="flex-1 text-[17px] font-extrabold">{children}</h2>
+      {right}
+    </div>
+  );
+}

@@ -98,16 +98,21 @@ function NavBar() {
           to={n.to}
           end={n.to === "/"}
           className={({ isActive }) =>
-            `flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
-              isActive ? "font-bold text-brand" : "font-medium text-[#5e6e6b]"
+            `relative flex min-h-[68px] flex-col items-center justify-center gap-1 text-xs ${
+              isActive ? "font-extrabold text-brand" : "font-medium text-[#5e6e6b]"
             }`
           }
         >
+          {({ isActive }) => (
+            <>
+          {isActive && <span className="absolute top-0 h-1 w-9 rounded-b bg-[#e8a33d]" aria-hidden="true" />}
           <span className="relative">
             <Icon name={n.icon} />
             {n.to === "/services" && <Badge count={total} className="absolute -right-3 -top-2" />}
           </span>
           {n.label}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

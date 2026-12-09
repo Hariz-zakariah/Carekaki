@@ -701,9 +701,9 @@ function AssistantButton() {
   return (
     <button
       onClick={() => setOpen(true)}
-      className="fixed bottom-24 right-4 z-30 flex h-14 items-center gap-2.5 rounded-full bg-ink py-2 pl-2 pr-5 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(23,48,45,0.3)] sm:right-[calc(50%-17rem)]"
+      className="bg-night fixed bottom-24 right-4 z-30 flex h-14 items-center gap-2.5 rounded-full py-2 pl-2 pr-5 text-[15px] font-extrabold text-white shadow-[0_8px_22px_rgba(16,37,35,0.35)] sm:right-[calc(50%-17rem)]"
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand ring-2 ring-gold">
         <LogoMark size={30} onDark />
       </span>
       Ask Carekaki
@@ -773,10 +773,15 @@ function AssistantSheet() {
         </div>
         <div className="flex items-center gap-2 border-b border-mist py-2 pl-4 pr-2">
           {/* The logo is the assistant's face: bounces while listening, ripples while working. */}
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand">
-            <LogoMark size={30} onDark state={speech.listening ? "listening" : busy ? "busy" : "idle"} />
+          <span className="bg-night flex h-11 w-11 items-center justify-center rounded-full ring-2 ring-gold">
+            <LogoMark size={32} onDark state={speech.listening ? "listening" : busy ? "busy" : "idle"} />
           </span>
-          <h2 className="flex-1 text-[17px] font-extrabold">Ask Carekaki</h2>
+          <div className="flex-1">
+            <h2 className="text-[17px] font-extrabold">Ask Carekaki</h2>
+            {(speech.listening || busy) && (
+              <p className="text-xs font-bold text-[#a8661a]">{speech.listening ? "Listening…" : "Working on it…"}</p>
+            )}
+          </div>
           <button
             onClick={() => setSound(!sound)}
             className="min-h-9 rounded-full border border-line px-3 text-xs font-bold"
@@ -801,7 +806,7 @@ function AssistantSheet() {
             <div key={i} className={m.from === "me" ? "flex justify-end" : "flex justify-start"}>
               <div
                 className={`max-w-[85%] px-3.5 py-2.5 text-[15px] ${
-                  m.from === "me" ? "rounded-[18px_18px_6px_18px] bg-ink text-white" : "rounded-[18px_18px_18px_6px] bg-mist"
+                  m.from === "me" ? "bg-night rounded-[18px_18px_6px_18px] text-white" : "rounded-[18px_18px_18px_6px] bg-mist"
                 }`}
               >
                 {m.text}
@@ -817,7 +822,7 @@ function AssistantSheet() {
                   key={o}
                   onClick={() => handle(o)}
                   className={`min-h-10 rounded-full border-[1.5px] px-3.5 text-sm font-bold ${
-                    i === 0 ? "border-brand bg-brand text-white" : "border-brand text-brand"
+                    i === 0 ? "border-gold bg-gold text-ink" : "border-line bg-white text-ink"
                   }`}
                 >
                   {o}
@@ -870,8 +875,8 @@ function AssistantSheet() {
               type="button"
               aria-label={speech.listening ? "Stop listening" : "Speak"}
               onClick={() => (speech.listening ? speech.stop() : speech.start())}
-              className={`flex h-14 w-14 flex-none items-center justify-center rounded-full text-white ${
-                speech.listening ? "animate-pulse bg-rose-600" : "bg-brand"
+              className={`flex h-14 w-14 flex-none items-center justify-center rounded-full ${
+                speech.listening ? "animate-pulse bg-rose-600 text-white" : "bg-gold text-ink"
               }`}
             >
               <Icon name="mic" size={24} />
