@@ -156,6 +156,7 @@ def chas(today: date) -> dict:
     if current_profile() == "daniel":
         return {
             "sample_data": True, "card": "CHAS Green", "valid_until": date(today.year + 1, 3, 31).isoformat(),
+            "holder": "Daniel Tan Wei Ming", "nric": "T****821C", "issued": date(today.year - 1, 4, 1).isoformat(),
             "pioneer_or_merdeka": "Not applicable",
             "note": "Sample only. Real tier and subsidies come from the CHAS card and the clinic bill.",
         }
@@ -163,6 +164,7 @@ def chas(today: date) -> dict:
         "sample_data": True,
         "card": "CHAS Orange",  # made up for the demo
         "valid_until": date(today.year + 1, 6, 30).isoformat(),
+        "holder": "Siti Aminah binte Abdullah", "nric": "S****567A", "issued": date(today.year - 1, 7, 1).isoformat(),
         "pioneer_or_merdeka": "Pioneer Generation",
         "note": "Sample only. Real tier and subsidies come from the CHAS card and the clinic bill.",
     }
