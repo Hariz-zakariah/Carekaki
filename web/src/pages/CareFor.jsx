@@ -38,7 +38,7 @@ export default function CareFor() {
 
 function Caring({ name, nickname, her }) {
   const today = useApi("/today", { poll: 10000 });
-  const appts = useApi("/appointments/upcoming");
+  const appts = useApi("/appointments/upcoming", { poll: 5000 }); // her new bookings show up by themselves
   const their = her ? "her" : "his";
   const next = (appts.data || [])[0];
   const alerts = today.data?.alerts || [];

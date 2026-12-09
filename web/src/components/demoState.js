@@ -1,10 +1,16 @@
 // Demo-only state kept in this browser: whose phone we are showing, and who has
 // access to Grandma's info. Both "phones" run in the same browser, so switching the
 // phone on the Profile page shows each side of the same story.
+// Each tab is its own "phone": who is logged in and whose info it shows live in that tab
+// (sessionStorage), so Ah Ma, Daniel and the GP screen can be open side by side without
+// switching each other. A new tab starts as the last account logged in on this browser.
+// Who may look after whom (ACCESS) is shared by every tab.
 // TODO (after the hackathon): move access into the backend with real logins.
 import { useSyncExternalStore } from "react";
 
 const PHONE = "carekaki-phone";
+// This tab's value first; a new tab falls back to the last login on this browser.
+const tabPhone = () => sessionStorage.getItem(PHONE) || localStorage.getItem(PHONE);
 const ACCESS = "carekaki-access";
 const VIEWING = "carekaki-viewing"; // on Daniel's phone: "me" or "senior" (Grandma)
 
@@ -61,9 +67,9 @@ function linkIn(book, myName) {
 
 let cache = { raw: null, value: null };
 function snapshot() {
-  const phone = localStorage.getItem(PHONE) || "grandma";
+  const phone = tabPhone() || "grandma";
   const rawAccess = localStorage.getItem(ACCESS) || "";
-  const storedViewing = localStorage.getItem(VIEWING) || "me";
+  const storedViewing = sessionStorage.getItem(VIEWING) || "me";
   const raw = `${phone}|${storedViewing}|${rawAccess}`;
   if (raw !== cache.raw) {
     let books = START_ACCESS;
@@ -106,29 +112,32 @@ export function useDemo() {
 export const getDemo = snapshot;
 
 export function setPhone(phone) {
+  sessionStorage.setItem(PHONE, phone);
   localStorage.setItem(PHONE, phone);
   emit();
 }
 
 // Logged-in account: "grandma" (Siti Aminah) or "daniel" (Daniel Tan). null = logged out.
-export const loggedIn = () => localStorage.getItem(PHONE);
+export const loggedIn = () => tabPhone();
 
 export function login(phone) {
+  sessionStorage.setItem(PHONE, phone);
   localStorage.setItem(PHONE, phone);
-  localStorage.setItem(VIEWING, "me"); // always start on your own info
+  sessionStorage.setItem(VIEWING, "me"); // always start on your own info
   sessionStorage.setItem("carekaki-unlocked", "1");
   emit();
 }
 
 export function logout() {
+  sessionStorage.removeItem(PHONE);
   localStorage.removeItem(PHONE);
-  localStorage.removeItem(VIEWING);
+  sessionStorage.removeItem(VIEWING);
   sessionStorage.removeItem("carekaki-unlocked");
   window.location.assign("/"); // fresh start: clears the chat and every page
 }
 
 export function setViewing(viewing) {
-  localStorage.setItem(VIEWING, viewing);
+  sessionStorage.setItem(VIEWING, viewing);
   emit();
 }
 
