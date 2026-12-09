@@ -15,7 +15,7 @@ export function useBadges() {
   const counts = {
     "/medicines": today.data?.drafts_to_review?.length || 0,
     "/payments": proxy ? 0 : (bills.data?.bills || []).filter((b) => b.status === "due").length,
-    "/refill": (refills.data?.medicines || []).filter((m) => m.days_left <= 7).length,
+    "/refill": (refills.data?.medicines || []).filter((m) => m.days_left <= 7 && !m.requested).length,
     "/appointments": (appts.data || []).filter((a) => a.can_register && !a.queue).length,
     // Requests to be my caregiver, plus an invite for me to be someone's caregiver.
     "/family": access.requests.length + (link === "invited" ? 1 : 0),

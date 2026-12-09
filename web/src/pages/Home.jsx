@@ -117,7 +117,7 @@ export default function Home() {
               </AttentionRow>
             )}
             {(refills.data?.medicines || [])
-              .filter((m) => m.days_left <= 7)
+              .filter((m) => m.days_left <= 7 && !m.requested)
               .slice(0, 1)
               .map((m) => (
                 <AttentionRow key={`m${m.id}`} icon="pill" tone="info" title={`${m.name} runs out in ${m.days_left} days`} sub="Get a refill delivered">

@@ -110,10 +110,16 @@ def pay(bill_id: int, body: PayIn):
 def refills(session: Session = Depends(get_session)):
     family = current_family(session)
     meds = session.exec(select(Medication).where(Medication.family_id == family.id, Medication.status != "stopped")).all()
-    items = [{"id": m.id, "name": m.name, "strength": m.strength, "days_left": hm.supply_days_left(m.id),
-              "can_refill": hm.supply_days_left(m.id) <= 14} for m in meds]
-    return {"sample_data": True, "medicines": sorted(items, key=lambda i: i["days_left"]),
-            "requests": hm.state(now().date())["refills"]}
+    requests = hm.state(now().date())["refills"]
+    # Medicines with a refill already on the way: no more "running out" alerts for them.
+    on_the_way = {name for r in requests if r["status"] not in ("Delivered", "Collected") for name in r["medicines"]}
+    items = []
+    for m in meds:
+        days = hm.supply_days_left(m.id)
+        requested = m.name in on_the_way
+        items.append({"id": m.id, "name": m.name, "strength": m.strength, "days_left": days,
+                      "requested": requested, "can_refill": days <= 14 and not requested})
+    return {"sample_data": True, "medicines": sorted(items, key=lambda i: i["days_left"]), "requests": requests}
 
 
 @router.post("/refills")

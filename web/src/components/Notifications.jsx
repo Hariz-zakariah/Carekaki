@@ -34,7 +34,7 @@ export function useNotifications() {
       .forEach((b) => items.push({ id: `b${b.id}`, icon: "card", tone: "warn", title: t("nBill", { what: b.description }), sub: money(b.amount), to: "/payments" }));
   }
   (refills.data?.medicines || [])
-    .filter((m) => m.days_left <= 7)
+    .filter((m) => m.days_left <= 7 && !m.requested) // already on the way: no alert
     .forEach((m) =>
       items.push({ id: `m${m.id}`, icon: "pill", tone: "info", title: t("nRefill", { name: m.name, n: m.days_left }), sub: t("nRefillSub"), to: "/refill" })
     );

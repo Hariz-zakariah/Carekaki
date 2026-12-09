@@ -338,7 +338,10 @@ export function AssistantProvider({ children }) {
   const startRefill = async () => {
     const res = await api("/refills");
     const low = res.medicines.filter((m) => m.can_refill);
-    if (!low.length) return say("All the medicines have more than two weeks left. No refill needed yet.");
+    if (!low.length) {
+      if (res.medicines.some((m) => m.requested)) return say("A refill is already on the way. You can track it on the Refill page.");
+      return say("All the medicines have more than two weeks left. No refill needed yet.");
+    }
     const names = low.map((m) => m.name);
     const send = async (method) => {
       setGuide((g) => (g ? { ...g, say: "Sending the request" } : g));

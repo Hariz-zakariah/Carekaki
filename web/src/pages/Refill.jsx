@@ -14,7 +14,10 @@ export default function Refill() {
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="text-muted">Loading…</p>;
 
-  const chosen = picked ?? data.medicines.filter((m) => m.can_refill).map((m) => m.name);
+  // can_refill is false for medicines that already have a refill on the way.
+  const chosen = (picked ?? data.medicines.filter((m) => m.can_refill).map((m) => m.name)).filter(
+    (n) => !data.medicines.find((m) => m.name === n)?.requested
+  );
   const toggle = (name) => setPicked(chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name]);
   const submit = async () => {
     setSendError("");
@@ -35,12 +38,22 @@ export default function Refill() {
           {data.medicines.map((m) => (
             <li key={m.id}>
               <label className="flex min-h-12 items-center gap-3 py-2">
-                <input type="checkbox" className="h-5 w-5 accent-[#2f6f68]" checked={chosen.includes(m.name)} onChange={() => toggle(m.name)} />
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 accent-[#2f6f68]"
+                  checked={!m.requested && chosen.includes(m.name)}
+                  disabled={m.requested}
+                  onChange={() => toggle(m.name)}
+                />
                 <span className="flex-1">
                   <span className="block font-bold">{m.name} {m.strength}</span>
-                  <span className={`block text-xs ${m.days_left <= 7 ? "font-semibold text-amber-800" : "text-muted"}`}>
-                    About {m.days_left} days left
-                  </span>
+                  {m.requested ? (
+                    <span className="block text-xs font-semibold text-brand">Refill on the way</span>
+                  ) : (
+                    <span className={`block text-xs ${m.days_left <= 7 ? "font-semibold text-amber-800" : "text-muted"}`}>
+                      About {m.days_left} days left
+                    </span>
+                  )}
                 </span>
               </label>
             </li>
