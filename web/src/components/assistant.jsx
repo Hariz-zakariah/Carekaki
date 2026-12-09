@@ -23,6 +23,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLINIC_OPTIONS = ["Bedok Polyclinic", "Tampines Polyclinic", "Changi General Hospital"];
 const HELP_OPTIONS = ["Book a doctor", "Pay my bills", "Refill my medicine", "My cholesterol"];
 
+const PLACES = [
+  { name: "Bedok Polyclinic", keywords: ["bedok"] },
+  { name: "Tampines Polyclinic", keywords: ["tampines"] },
+  { name: "Changi General Hospital", keywords: ["changi", "cgh"] },
+];
+
+function findPlaces(input) {
+  const words = input.toLowerCase().split(/[^a-z]+/);
+  return PLACES.filter((p) => p.keywords.some((k) => words.includes(k)));
+}
+
 // Last-resort understanding if the backend cannot be reached at all.
 function localParse(text) {
   const t = text.toLowerCase();
@@ -129,8 +140,8 @@ export function AssistantProvider({ children }) {
   );
 
   const say = useCallback(
-    (text, options) => {
-      setMessages((m) => [...m, { from: "ai", text, options }]);
+    (text, options, picker) => {
+      setMessages((m) => [...m, { from: "ai", text, options, picker }]);
       speak(text);
     },
     [speak]
@@ -218,12 +229,31 @@ export function AssistantProvider({ children }) {
       );
       return;
     }
+
+    const matches = findPlaces(d.clinic);
+    if (matches.length !== 1) {
+      const tries = (d.tries || 0) + 1;
+      setPending({ flow: "book", need: "clinic", data: { ...d, clinic: "", tries } });
+      if (matches.length > 1) {
+        say("Which one do you mean?", matches.map((m) => m.name));
+      } else {
+        say(
+          `Sorry, I couldn't find "${d.clinic}". Please choose one below.`,
+          tries < 2 ? CLINIC_OPTIONS : [...CLINIC_OPTIONS, "Cancel"]
+        );
+      }
+      return;
+    }
+    d = { ...d, clinic: matches[0].name };
+
     if (!d.date || !d.time) {
       setPending({ flow: "book", need: "when", data: d });
-      say(
-        d.date ? `What time on ${new Date(d.date).toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "short" })}?` : `When would you like to go to ${d.clinic}? Say a day and time.`,
-        d.date ? ["9am", "11am", "2pm"] : ["Tomorrow 10am", "Friday 2pm", "Next Monday 9am"]
-      );
+      if (!d.date) {
+        say(`Which date would you like to go to ${d.clinic}?`, undefined, "date");
+      } else {
+        const day = new Date(d.date).toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "short" });
+        say(`What time on ${day}?`, undefined, "time");
+      }
       return;
     }
     let check = { available: true, suggestions: [] };
@@ -544,6 +574,16 @@ export function AssistantProvider({ children }) {
     }
     setBusy(false);
 
+    if (pending?.flow === "book" && /^(cancel|batal)[.!]?$/i.test(clean)) {
+      askYesNo(
+        "Okay, I stopped the booking. Would you like to start again?",
+        ["Yes, book again", "No"],
+        () => continueBooking({}),
+        "Okay, no booking for now."
+      );
+      return;
+    }
+
     const switching = !["book", "unknown", ""].includes(p.intent) && !p.answer && !p.clinic && !p.date && !p.time;
     if (pending && switching) {
       // they asked for something else instead
@@ -553,8 +593,12 @@ export function AssistantProvider({ children }) {
     }
     if (pending?.flow === "book" && !switching) {
       if (p.answer === "no" && pending.need === "confirm") {
-        setPending(null);
-        say("Okay, I won't book it.");
+        askYesNo(
+          "Okay, I won't book it. Would you like to start again?",
+          ["Yes, book again", "No"],
+          () => continueBooking({}),
+          "Okay, no booking for now."
+        );
         return;
       }
       const d = { ...pending.data };
@@ -610,8 +654,21 @@ export function AssistantProvider({ children }) {
     return startIntent(p.intent, clean, p);
   };
 
-  const value = { open, setOpen, messages, handle, busy, task, guide, stop, finish, lang, setLang, sound, setSound };
-  return (
+  const pickDate = (date) => {
+    if (pending?.flow !== "book") return;
+    const label = new Date(`${date}T00:00`).toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" });
+    setMessages((m) => [...m, { from: "me", text: label }]);
+    continueBooking({ ...pending.data, date });
+  };
+
+  const pickTime = (time) => {
+    if (pending?.flow !== "book") return;
+    const label = new Date(`2000-01-01T${time}`).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
+    setMessages((m) => [...m, { from: "me", text: label }]);
+    continueBooking({ ...pending.data, time });
+  };
+
+  const value = { open, setOpen, messages, handle, busy, task, guide, stop, finish, lang, setLang, sound, setSound, pickDate, pickTime };  return (
     <AssistantCtx.Provider value={value}>
       {guide && <GuideBanner />}
       {children}
@@ -742,7 +799,7 @@ function useSpeech(onText, lang, onError) {
 }
 
 function AssistantSheet() {
-  const { setOpen, messages, handle, busy, task, lang, setLang, sound, setSound } = useAssistant();
+  const { setOpen, messages, handle, busy, task, lang, setLang, sound, setSound, pickDate, pickTime } = useAssistant();
   const [text, setText] = useState("");
   const [voiceError, setVoiceError] = useState("");
   const bottom = useRef(null);
@@ -830,6 +887,8 @@ function AssistantSheet() {
               ))}
             </div>
           )}
+          {!busy && last?.from === "ai" && last.picker === "date" && <DatePick onPick={pickDate} />}
+          {!busy && last?.from === "ai" && last.picker === "time" && <TimePick onPick={pickTime} />}
           {task && (
             <div className="space-y-2.5 rounded-2xl border-[1.5px] border-line p-3.5">
               <p className="text-xs font-extrabold uppercase text-brand">Doing it for you · {task.title}</p>
@@ -884,6 +943,56 @@ function AssistantSheet() {
           )}
         </form>
       </section>
+    </div>
+  );
+}
+
+function DatePick({ onPick }) {
+  const [date, setDate] = useState("");
+  const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+  return (
+    <div className="flex flex-wrap gap-2">
+      <input
+        type="date"
+        aria-label="Appointment date"
+        min={today}
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        className="min-h-12 rounded-full border-[1.5px] border-brand px-4 text-[15px]"
+      />
+      <button
+        type="button"
+        disabled={!date || date < today}
+        onClick={() => onPick(date)}
+        className="min-h-12 rounded-full bg-brand px-4 text-sm font-bold text-white disabled:opacity-40"
+      >
+        Choose date
+      </button>
+    </div>
+  );
+}
+
+
+function TimePick({ onPick }) {
+  const [time, setTime] = useState("");
+  return (
+    <div className="flex flex-wrap gap-2">
+      <input
+        type="time"
+        aria-label="Appointment time"
+        step="300"
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        className="min-h-12 rounded-full border-[1.5px] border-brand px-4 text-[15px]"
+      />
+      <button
+        type="button"
+        disabled={!time}
+        onClick={() => onPick(time)}
+        className="min-h-12 rounded-full bg-brand px-4 text-sm font-bold text-white disabled:opacity-40"
+      >
+        Choose time
+      </button>
     </div>
   );
 }
