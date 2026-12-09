@@ -8,16 +8,27 @@ const PHONE = "carekaki-phone";
 const ACCESS = "carekaki-access";
 const VIEWING = "carekaki-viewing"; // on Daniel's phone: "me" or "senior" (Grandma)
 
+// Start: Daniel has never asked, so he can't see Grandma at all until he sends a request.
 export const START_ACCESS = {
-  requests: [{ id: 1, name: "Daniel Tan", relation: "Grandson", at: "7:52 pm" }],
+  requests: [],
   people: [{ id: 2, name: "Siti", relation: "Daughter", since: "Oct" }],
 };
 
+// What a family member can do once allowed: everyday care, nothing involving money or identity.
 export const PERMISSIONS = [
   "See medicines and reminders",
-  "See visits and clinic documents",
-  "Book appointments for you",
+  "See health records and AI summary",
+  "Book or change appointments for you",
+  "Order medicine refills",
   "Get alerts if you feel unwell",
+];
+
+// What stays in her own hands, even after she allows someone. These are what scammers go after.
+export const NOT_ALLOWED = [
+  "Pay bills or see payment details",
+  "See your CHAS card or NRIC",
+  "Add or remove family members",
+  "Change your phone, email or Telegram",
 ];
 
 const listeners = new Set();
@@ -27,8 +38,8 @@ let cache = { raw: null, value: null };
 function snapshot() {
   const phone = localStorage.getItem(PHONE) || "grandma";
   const rawAccess = localStorage.getItem(ACCESS) || "";
-  const viewing = localStorage.getItem(VIEWING) || "me";
-  const raw = `${phone}|${viewing}|${rawAccess}`;
+  const storedViewing = localStorage.getItem(VIEWING) || "me";
+  const raw = `${phone}|${storedViewing}|${rawAccess}`;
   if (raw !== cache.raw) {
     let access = START_ACCESS;
     try {
@@ -37,6 +48,9 @@ function snapshot() {
       access = START_ACCESS;
     }
     const allowed = access.people.some((p) => p.name.startsWith("Daniel"));
+    // Like a friend request: until Grandma accepts, Daniel can't open her account at all.
+    // If she later removes him, he drops straight back to his own info.
+    const viewing = allowed ? storedViewing : "me";
     // Whose data the app shows: Grandma's phone -> Grandma. Daniel's phone -> his own,
     // or Grandma's once she has allowed him and he switched to her.
     const subject = phone === "grandma" || (viewing === "senior" && allowed) ? "grandma" : "daniel";
@@ -148,5 +162,11 @@ export function resetAccess() {
 }
 
 // Pages only the account owner can use. A caregiver viewing Grandma sees them greyed out.
-// (Payments: her money. Family access: only she decides who sees her info, no loophole.)
-export const OWNER_ONLY = ["/payments", "/family"];
+// Payments: her money. CHAS: her NRIC and card details (used for identity scams).
+// Family access: only she decides who sees her info, so nobody can add themselves (no loophole).
+export const OWNER_ONLY = ["/payments", "/chas", "/family"];
+export const OWNER_ONLY_WHY = {
+  "/payments": "Bills and payment details stay in her own account, so no one else can move her money.",
+  "/chas": "Her CHAS card shows her NRIC, so it stays in her own account to protect her identity.",
+  "/family": "Only Grandma decides who can see her info.",
+};

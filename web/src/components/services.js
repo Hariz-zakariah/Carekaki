@@ -8,7 +8,7 @@ export const SERVICES = [
   { label: "Payments", icon: "card", to: "/payments", ownerOnly: true },
   { label: "Refill", icon: "pill", to: "/refill" },
   { label: "AI summary", icon: "heart", to: "/health" },
-  { label: "CHAS", icon: "id", to: "/chas" },
+  { label: "CHAS", ownerOnly: true, icon: "id", to: "/chas" },
   { label: "Family access", icon: "family", to: "/family", ownerOnly: true },
   { label: "Schemes", icon: "shield", to: "/schemes" },
   { label: "Messages", icon: "chat", to: "/messages" },

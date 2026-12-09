@@ -446,6 +446,7 @@ export function AssistantProvider({ children }) {
   };
 
   const startChas = async () => {
+    if (getDemo().proxy) return say("Grandma's CHAS card shows her NRIC, so only she can open it in her own account. Switch to your own info on Home to see yours.");
     const c = await api("/chas");
     say(
       `This sample profile has a ${c.card} card, valid until ${fmtDay(c.valid_until)}, and ${c.pioneer_or_merdeka} benefits. ` +

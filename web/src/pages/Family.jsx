@@ -1,3 +1,4 @@
+import { useState } from "react";
 // Family access, HealthHub-style.
 // Grandma's phone: requests come in, she taps Allow (or Ask Carekaki does it after she says yes).
 // Daniel's phone: he asks for access and waits; once allowed he can view her info.
@@ -8,6 +9,7 @@ import { Icon } from "../components/icons.jsx";
 import { useAssistant } from "../components/assistant.jsx";
 import StatusLight from "../components/StatusLight.jsx";
 import {
+  NOT_ALLOWED,
   PERMISSIONS,
   accessStatus,
   allowRequest,
@@ -41,13 +43,91 @@ function QrCard({ title, text }) {
   );
 }
 
+// Find someone by their mobile number or NRIC, then send them a request.
+// Demo: Grandma is found with 9000 1234, S****567A or "aminah".
+function AddPerson() {
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const send = (e) => {
+    e.preventDefault();
+    const q = query.toLowerCase().replace(/[\s+-]/g, "");
+    if (!/90001234|567a|aminah/.test(q)) {
+      setError("No Carekaki account found. Check the number, or scan their QR code instead.");
+      return;
+    }
+    requestAccess();
+  };
+  return (
+    <Card title="Add someone you care for">
+      <form onSubmit={send} className="space-y-3">
+        <label className="block text-sm font-semibold">
+          Their mobile number or NRIC
+          <input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setError("");
+            }}
+            className="mt-1 h-12 w-full rounded-xl border-[1.5px] border-line px-3 text-base font-normal"
+          />
+        </label>
+        {error && <p className="rounded-xl bg-rose-50 p-2 text-sm text-rose-800">{error}</p>}
+        <Button type="submit" className="h-12 w-full text-base">
+          Send request
+        </Button>
+        <p className="text-xs text-muted">They see your request in their own Carekaki app and choose whether to allow it.</p>
+      </form>
+    </Card>
+  );
+}
+
+// What a family member can and can't do. Money and identity always stay with the owner.
+function AccessLists({ who }) {
+  return (
+    <div className="mb-3 space-y-3 text-sm">
+      <div>
+        <p className="mb-2 font-bold">{who} can:</p>
+        <ul className="space-y-2">
+          {PERMISSIONS.map((p) => (
+            <li key={p} className="flex items-center gap-2.5">
+              <Icon name="check" size={20} strokeWidth={2.4} className="shrink-0 text-brand" />
+              {p}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className="mb-2 font-bold">{who} can't (keeps you safe from scams):</p>
+        <ul className="space-y-2 text-muted">
+          {NOT_ALLOWED.map((p) => (
+            <li key={p} className="flex items-center gap-2.5">
+              <Icon name="close" size={20} strokeWidth={2.4} className="shrink-0 text-rose-700" />
+              {p}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function DanielView({ access }) {
   const status = accessStatus(access);
   const allowed = status === "allowed";
   const waiting = status === "pending";
+  if (status === "none") {
+    return (
+      <>
+        <PageHeader title="People you care for" />
+        <p className="text-sm text-muted">You haven't added anyone yet.</p>
+        <AddPerson />
+        <QrCard title="With them in person?" text="Scan their family QR code in their Carekaki app. They still tap Allow." />
+      </>
+    );
+  }
   return (
     <>
-      <PageHeader title="People you care for" subtitle="Daniel's phone" />
+      <PageHeader title="People you care for" />
       <Card>
         <div className="flex items-center gap-3">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-lg font-extrabold text-brand">G</span>
@@ -58,6 +138,7 @@ function DanielView({ access }) {
           </div>
         </div>
         <div className="mt-3">
+          {allowed && <div className="mb-3"><AccessLists who="You" /></div>}
           {allowed ? (
             <Link to="/" className="flex h-12 items-center justify-center rounded-full bg-brand font-bold text-white">
               Go to Home to view her info
@@ -66,12 +147,11 @@ function DanielView({ access }) {
             <p className="rounded-xl bg-mist p-3 text-sm text-muted">She will see your request in her Carekaki app and can tap Allow.</p>
           ) : (
             <Button className="h-12 w-full text-base" onClick={requestAccess}>
-              {status === "rejected" ? "Ask again" : "Ask for access"}
+              Ask again
             </Button>
           )}
         </div>
       </Card>
-      <QrCard title="With her in person?" text="Scan her family QR code in her Carekaki app. She still taps Allow." />
     </>
   );
 }
@@ -84,7 +164,7 @@ function GrandmaView({ access }) {
   };
   return (
     <>
-      <PageHeader title="Family access" subtitle="Grandma's phone" />
+      <PageHeader title="Family access" />
 
       {access.requests.map((r, i) => (
         <div key={r.id} data-ai={i === 0 ? "access-request" : undefined}>
@@ -100,15 +180,7 @@ function GrandmaView({ access }) {
                 </p>
               </div>
             </div>
-            <p className="mb-2 text-sm font-bold">They will be able to:</p>
-            <ul className="mb-3 space-y-2 text-sm">
-              {PERMISSIONS.map((p) => (
-                <li key={p} className="flex items-center gap-2.5">
-                  <Icon name="check" size={20} strokeWidth={2.4} className="text-brand" />
-                  {p}
-                </li>
-              ))}
-            </ul>
+            <AccessLists who="They" />
             <p className="mb-3 text-[13px] text-muted">You can remove access at any time.</p>
             <div className="flex gap-2.5">
               <Button data-ai={i === 0 ? "allow-request" : undefined} className="h-12 flex-1 text-base" onClick={() => allow(r)}>

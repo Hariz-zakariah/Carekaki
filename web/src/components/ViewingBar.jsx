@@ -1,7 +1,7 @@
 // Daniel's phone: shown on pages when he is viewing Grandma but she hasn't allowed access.
 // Who you're viewing can only be changed on Home.
-import { Link } from "react-router-dom";
-import { accessStatus, requestAccess } from "./demoState.js";
+import { Link, useLocation } from "react-router-dom";
+import { OWNER_ONLY_WHY, accessStatus, requestAccess } from "./demoState.js";
 import StatusLight from "./StatusLight.jsx";
 
 // What Daniel sees when he picks Grandma before she has allowed access.
@@ -33,11 +33,12 @@ export function LockedNotice({ access }) {
 
 // Daniel viewing Grandma's account and opening something only she can use.
 export function OwnerOnlyNotice() {
+  const { pathname } = useLocation();
   return (
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(23,48,45,0.08)]">
       <p className="font-bold">Only Grandma can use this</p>
       <p className="text-sm text-muted">
-        Payments and family access stay in her own account. Switch to your own info on Home to use them for yourself.
+        {OWNER_ONLY_WHY[pathname]} Switch to your own info on Home to use it for yourself.
       </p>
       <Link to="/" className="block text-sm font-semibold text-brand underline">
         Back to Home

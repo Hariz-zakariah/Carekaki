@@ -100,10 +100,21 @@ export default function Home() {
               <button onClick={() => pick("me")} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
                 Me (Daniel)
               </button>
-              <button onClick={() => pick("senior")} className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
-                Grandma (Siti Aminah)
-                <StatusLight status={accessStatus(access)} />
-              </button>
+              {/* Like a friend request: she only becomes viewable once she accepts. */}
+              {accessStatus(access) === "allowed" ? (
+                <button onClick={() => pick("senior")} className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm font-semibold hover:bg-mist">
+                  Grandma (Siti Aminah)
+                  <StatusLight status="allowed" />
+                </button>
+              ) : accessStatus(access) !== "none" ? (
+                <Link to="/family" className="flex w-full items-center justify-between gap-3 border-t border-mist px-4 py-3 text-left text-sm text-muted">
+                  <span>
+                    Grandma (Siti Aminah)
+                    <span className="block text-xs">{accessStatus(access) === "pending" ? "Request sent, waiting for her" : "She declined your request"}</span>
+                  </span>
+                  <StatusLight status={accessStatus(access)} />
+                </Link>
+              ) : null}
               <Link to="/family" className="block border-t border-mist px-4 py-3 text-sm font-bold text-brand">
                 + Add someone you care for
               </Link>
