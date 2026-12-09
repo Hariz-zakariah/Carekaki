@@ -8,7 +8,10 @@ export default function Messages() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const bottom = useRef(null);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [data?.length]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [data?.length]);
 
   const send = async (e) => {
     e.preventDefault();

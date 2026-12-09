@@ -11,6 +11,7 @@ from ..models import Appointment, HealthNote, MedicalDocument, Medication
 from ..schemas import ConfirmRequest, Draft, DraftMedicine, Extraction
 from .clock import now
 from .frequency import suggest_times
+from .med_names import tidy_name, tidy_strength
 from .scheduler import cancel_future_reminders, generate_reminders
 
 
@@ -30,6 +31,7 @@ def build_draft(extraction: Extraction, current: list[Medication]) -> Draft:
     meds: list[DraftMedicine] = []
     for item in extraction.medicines:
         med = DraftMedicine(**item.model_dump())
+        med.name, med.strength = tidy_name(med.name), tidy_strength(med.strength)  # source_quote keeps the original
         existing = by_name.get(_norm(med.name))
         if med.change_type != "STOPPED":
             if not existing:
