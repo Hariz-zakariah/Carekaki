@@ -1,7 +1,9 @@
 // Settings: text size and reminder switches. (Language lives in Profile > Preferred language.)
 // Text size applies straight away and is saved on this phone.
 // MOCK: the reminder switches are saved on this phone only (they don't pause the Telegram bot yet).
-import { useState } from "react";
+// Sharing: who sees her health information. Saved in the backend; only she can change it.
+import { useEffect, useState } from "react";
+import { api } from "../api.js";
 import { PageHeader, SectionTitle } from "../components/ui.jsx";
 import { Icon } from "../components/icons.jsx";
 import { TEXT_SIZES, setTextSize, useLang } from "../components/i18n.js";
@@ -29,6 +31,45 @@ function useSwitch(key) {
     localStorage.setItem(key, v ? "on" : "off");
     setOn(v);
   }];
+}
+
+// Her choices: may her GP see her Carekaki summary, and does her caregiver get the doctor's
+// visit notes and papers (MC, memo...)?
+function Sharing({ card, t }) {
+  const [sharing, setSharing] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api("/senior/sharing")
+      .then(setSharing)
+      .catch((e) => setError(e.message));
+  }, []);
+  const change = (key) => async (on) => {
+    setSharing({ ...sharing, [key]: on });
+    try {
+      setSharing(await api("/senior/sharing", { method: "POST", body: { [key]: on } }));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  return (
+    <section className="space-y-2.5">
+      <SectionTitle>Sharing</SectionTitle>
+      <div className={`${card} divide-y divide-[#eef2f1] px-3 py-1`}>
+        {sharing && (
+          <>
+            <Toggle label="Let my GP clinic see my Carekaki summary" on={sharing.share_with_gp} onChange={change("share_with_gp")} t={t} />
+            <Toggle
+              label="Send my doctor's notes and papers to my caregivers"
+              on={sharing.share_papers_with_caregiver}
+              onChange={change("share_papers_with_caregiver")}
+              t={t}
+            />
+          </>
+        )}
+        {error && <p className="py-3 text-sm text-rose-700">{error}</p>}
+      </div>
+    </section>
+  );
 }
 
 export default function Settings() {
@@ -75,6 +116,7 @@ export default function Settings() {
           <Toggle label={t("appReminders")} on={inApp} onChange={setInApp} t={t} />
         </div>
       </section>
+      <Sharing card={card} t={t} />
     </>
   );
 }

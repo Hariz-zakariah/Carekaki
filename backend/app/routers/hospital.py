@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import Appointment, Medication
+from ..services import gp
 from ..services import hospital_mock as hm
 from ..services.assistant_rules import check_slot
 from ..services.clock import now
@@ -71,6 +72,8 @@ def reschedule(appt_id: int, body: RescheduleIn, session: Session = Depends(get_
         return {"ok": False, **check}
     length = appt.ends_at - appt.starts_at
     appt.starts_at, appt.ends_at = starts, starts + length
+    if gp.is_gp(appt.location):  # a new time at her GP needs the clinic's answer again
+        appt.clinic_status, appt.clinic_message = "requested", None
     session.add(appt)
     session.commit()
     session.refresh(appt)

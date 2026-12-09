@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from ..db import get_session
 from ..models import Appointment, Medication, ReminderEvent
 from ..schemas import AppointmentIn, HomageBookingIn
-from ..services import homage_mock
+from ..services import gp, homage_mock
 from ..services.clock import now
 from ..services.family import caregiver_of, current_family
 
@@ -21,7 +21,8 @@ def create_appointment(body: AppointmentIn, session: Session = Depends(get_sessi
     starts = datetime.fromisoformat(body.starts_at)
     ends = datetime.fromisoformat(body.ends_at) if body.ends_at else starts + timedelta(hours=1)
     appt = Appointment(family_id=family.id, title=body.title, starts_at=starts, ends_at=ends,
-                       location=body.location, kind=body.kind)
+                       location=body.location, kind=body.kind,
+                       clinic_status="requested" if gp.is_gp(body.location) else None)  # her GP answers first
     session.add(appt)
     session.commit()
     session.refresh(appt)

@@ -30,6 +30,8 @@ class Senior(SQLModel, table=True):
     # Her GP clinic may read her Carekaki summary (medicines, doses, what she reported).
     # On by default: she agrees once at setup and can turn it off. None (older rows) counts as on.
     share_with_gp: Optional[bool] = True
+    # Her doctor's visit note and papers (MC, memo, referral) also go to her caregiver. She can turn it off.
+    share_papers_with_caregiver: Optional[bool] = True
 
 
 class Caregiver(SQLModel, table=True):
@@ -53,6 +55,10 @@ class Appointment(SQLModel, table=True):
     escort_booked: bool = False
     escort_ref: Optional[str] = None
     source_document_id: Optional[int] = None
+    # Bookings at her GP need the clinic's answer: requested | accepted | moved | cancelled | seen.
+    # None for every other place (those are booked straight away).
+    clinic_status: Optional[str] = None
+    clinic_message: Optional[str] = None   # why the clinic moved or cancelled it
 
 
 class MedicalDocument(SQLModel, table=True):
@@ -147,6 +153,20 @@ class VisitNote(SQLModel, table=True):
     doctor: str
     text: str                              # as the doctor wrote it (English)
     created_at: NaiveDatetime = Field(default_factory=now)
+
+
+class VisitPaper(SQLModel, table=True):
+    """A paper the GP gives after the visit (MC, memo, referral...). Sent with the visit note."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    family_id: int = Field(foreign_key="family.id")
+    appointment_id: int
+    kind: str = "Other"                    # MC | Referral letter | Prescription | Lab result | Memo | Other
+    filename: str = ""
+    mime_type: str = ""
+    file_path: str = ""
+    created_at: NaiveDatetime = Field(default_factory=now)
+    sent_at: Optional[NaiveDatetime] = None
+    to_caregiver: bool = False             # her choice when it was sent
 
 
 class OutboxMessage(SQLModel, table=True):

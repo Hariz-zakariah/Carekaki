@@ -7,7 +7,9 @@ export const API_URL =
 
 export async function api(path, { method = "GET", body, form, timeout = 30000 } = {}) {
   // X-Profile tells the backend whose data to use (grandma | daniel).
-  const options = { method, headers: { "X-Profile": getDemo().subject } };
+  // X-Viewer is who is looking: a caregiver on her account doesn't see what she keeps private.
+  const { subject, phone } = getDemo();
+  const options = { method, headers: { "X-Profile": subject, "X-Viewer": phone } };
   if (form) options.body = form;
   else if (body !== undefined) {
     options.body = JSON.stringify(body);
@@ -31,6 +33,20 @@ export async function api(path, { method = "GET", body, form, timeout = 30000 } 
 }
 
 export const fileUrl = (path) => (path ? API_URL + path : null);
+
+// Open a file that needs the X-Profile / X-Viewer headers (a plain link can't send them).
+export async function openFile(path) {
+  const { subject, phone } = getDemo();
+  const tab = window.open("", "_blank");
+  const res = await fetch(API_URL + path, { headers: { "X-Profile": subject, "X-Viewer": phone } });
+  if (!res.ok) {
+    tab?.close();
+    throw new Error("Can't open this file.");
+  }
+  const url = URL.createObjectURL(await res.blob());
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+}
 
 // Dates and times follow the app language.
 const LOCALES = { en: "en-SG", zh: "zh-SG", ms: "ms-SG", ta: "ta-SG", yue: "zh-SG", hi: "hi-IN", bn: "bn-IN", id: "id-ID", tl: "fil-PH", my: "my-MM" };
