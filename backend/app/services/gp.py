@@ -46,20 +46,29 @@ def other_bookings(slot: datetime) -> int:
 
 
 # MOCK: made-up walk-in and phone patients (synthetic names, no real people).
+# 30 names: more than a day can hold (9 hours x 3), so nobody appears twice on one day.
 _OTHER_NAMES = ["Tan Ah Kow", "Lim Bee Hoon", "Muthu Raman", "Nur Aisyah", "Wong Mei Ling", "Rajesh Kumar",
-                "Goh Siew Lan", "Ahmad Faizal", "Chua Kim Seng", "Priya Devi", "Ong Lay Hoon", "Hassan Ismail"]
+                "Goh Siew Lan", "Ahmad Faizal", "Chua Kim Seng", "Priya Devi", "Ong Lay Hoon", "Hassan Ismail",
+                "Lee Choon Huat", "Fatimah Yusof", "Kamala Devi", "Ng Ah Lian", "Teo Boon Keng", "Zainab Rahman",
+                "Koh Siew Hua", "Ravi Shankar", "Yeo Kim Lian", "Siti Rohani", "Low Teck Seng", "Mariam Abdullah",
+                "Seah Ah Moi", "Ganesan Pillai", "Ho Bee Leng", "Ismail Hamid", "Chong Ah Huat", "Lakshmi Nair"]
 _OTHER_REASONS = ["Cough and fever", "Blood pressure review", "Follow-up", "Skin rash", "Back pain",
                   "Diabetes review", "Flu jab", "Sore throat"]
 
 
 def other_patients(slot: datetime) -> list[dict]:
     """MOCK: the phone and counter bookings for this hour, as made-up patients."""
+    # Names run on through the day, so the same person never shows twice in one day,
+    # and each name always has the same age.
     seed = slot.toordinal() * 7 + slot.hour * 11
-    return [{"name": _OTHER_NAMES[(seed + i * 5) % len(_OTHER_NAMES)],
-             "age": 45 + (seed + i * 13) % 40,
-             "reason": _OTHER_REASONS[(seed + i * 3) % len(_OTHER_REASONS)],
-             "booked_by": "phone" if (seed + i) % 2 else "counter"}
-            for i in range(other_bookings(slot))]
+    before = sum(other_bookings(slot.replace(hour=h)) for h in range(slot.hour))
+    patients = []
+    for i in range(other_bookings(slot)):
+        n = (slot.toordinal() * 7 + before + i) % len(_OTHER_NAMES)
+        patients.append({"name": _OTHER_NAMES[n], "age": 45 + (n * 13) % 40,
+                         "reason": _OTHER_REASONS[(seed + i * 3) % len(_OTHER_REASONS)],
+                         "booked_by": "phone" if (seed + i) % 2 else "counter"})
+    return patients
 
 
 def _carekaki_bookings(session: Session, day: date) -> list[Appointment]:

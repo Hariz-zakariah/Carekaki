@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from sqlmodel import Session, select
 
-from .models import Appointment, Caregiver, Family, HealthNote, Medication, Senior
+from .models import Appointment, Caregiver, Family, HealthNote, Medication, Message, ReminderEvent, Senior
 from .services.family import PROFILES
 from .services.clock import now
 from .services.scheduler import generate_reminders
@@ -86,3 +86,33 @@ def _seed_grandma(session: Session) -> None:
                             location="Fictional Polyclinic (demo)"))
     session.commit()
     generate_reminders(session, family.id)
+    _seed_last_week(session, family.id)
+
+
+# Her week at home before the demo, so the GP sees something real: most doses taken,
+# 2 missed, and one thing she told Carekaki in Malay.
+MISSED = {(2, "20:00"), (4, "20:00")}  # (days ago, time): Metformin at night
+
+
+def _seed_last_week(session: Session, family_id: int) -> None:
+    today = now().replace(hour=0, minute=0, second=0, microsecond=0)
+    meds = session.exec(select(Medication).where(Medication.family_id == family_id)).all()
+    for days_ago in range(1, 7):
+        day = today - timedelta(days=days_ago)
+        for med in meds:
+            for hhmm in med.time_list():
+                hour, minute = (int(x) for x in hhmm.split(":"))
+                at = day.replace(hour=hour, minute=minute)
+                if (days_ago, hhmm) in MISSED:
+                    session.add(ReminderEvent(family_id=family_id, medication_id=med.id, scheduled_at=at,
+                                              status="missed", sent_at=at, last_sent_at=at, nudges=3))
+                else:
+                    session.add(ReminderEvent(family_id=family_id, medication_id=med.id, scheduled_at=at,
+                                              status="taken", sent_at=at, last_sent_at=at,
+                                              reply_text="Sudah makan", reply_english="Already taken",
+                                              category="TAKEN"))
+    told = (today - timedelta(days=2)).replace(hour=9, minute=40)
+    session.add(Message(family_id=family_id, direction="from_senior", original_text="Kepala rasa pening sikit",
+                        translated_text="Head feels a bit dizzy", language="ms", category="SYMPTOM",
+                        created_at=told))
+    session.commit()
